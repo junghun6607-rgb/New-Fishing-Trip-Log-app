@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1320" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="출조일기" />
+  <title>출조일기</title>
+  <style>
+    :root {
+      --bg-app: #0a111c;
+      --bg-header: #0e1828;
+      --bg-card: #131f33;
+      --bg-input: #0e1726;
+      --bg-elevated: #192942;
+      --border: #223552;
+      --border-active: #2490eb;
+      --primary: #1c88e5;
+      --primary-hover: #359bf2;
+      --primary-soft: rgba(28, 136, 229, 0.16);
+      --accent-gold: #f5b942;
+      --danger: #e55353;
+      --success: #2bb673;
+      --text-main: #f1f5fb;
+      --text-sub: #8ea3c2;
+      --text-muted: #5a7194;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      max-width: 520px;
+      margin: 0 auto;
+      border-left: 1px solid rgba(34, 53, 82, 0.4);
+      border-right: 1px solid rgba(34, 53, 82, 0.4);
+      min-height: 100vh;
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .icon-btn:active {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+    }
+
+    .sub-banner {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px solid rgba(34, 53, 82, 0.6);
+    }
+
+    /* 메인 영역 */
+    .main-content {
+      flex: 1;
+      padding: 14px 14px calc(92px + var(--safe-bottom));
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    /* 섹션 카드 */
+    .section-block {
+      margin-bottom: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 공통 입력박스 */
+    .input-box {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 11px 13px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-box:focus {
+      border-color: var(--border-active);
+    }
+
+    .input-box::placeholder {
+      color: var(--text-muted);
+    }
+
+    .select-trigger {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 11px 13px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .select-trigger.has-value {
+      border-color: rgba(36, 144, 235, 0.55);
+      background: linear-gradient(180deg, rgba(28, 136, 229, 0.12), var(--bg-card));
+    }
+
+    .select-trigger .placeholder {
+      color: var(--text-muted);
+    }
+
+    .select-trigger .value-text {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* 그리드 유틸 */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    /* 대분류 장르 탭 */
+    .genre-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      border-radius: var(--radius-sm);
+      padding: 10px 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(28, 136, 229, 0.35);
+    }
+
+    /* 추천 칩 바 */
+    .suggest-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .suggest-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .suggest-pill.fav {
+      border-color: rgba(245, 185, 66, 0.45);
+      color: #f8d486;
+    }
+
+    .suggest-pill:active {
+      background: var(--primary-soft);
+      color: #fff;
+    }
+
+    /* 인풋 + 우측 액션 버튼 */
+    .input-with-actions {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-with-actions .input-box {
+      flex: 1;
+    }
+
+    .inline-action-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      border-radius: var(--radius-md);
+      height: 43px;
+      padding: 0 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .inline-action-btn.star-active {
+      color: var(--accent-gold);
+      border-color: rgba(245, 185, 66, 0.5);
+    }
+
+    /* 조과 기록 영역 */
+    .catch-toolbar {
+      display: flex;
+      gap: 7px;
+    }
+
+    .btn-sm {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-sm.primary-outline {
+      border-color: var(--border-active);
+      color: #6ab8ff;
+    }
+
+    .btn-sm.skunk-active {
+      background: rgba(229, 83, 83, 0.2);
+      border-color: var(--danger);
+      color: #ff9c9c;
+    }
+
+    .catch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .catch-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      position: relative;
+    }
+
+    .catch-card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .catch-species-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 8px 10px;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .catch-species-input:focus {
+      border-color: var(--border-active);
+    }
+
+    .card-del-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .catch-mid-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .stepper button {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .stepper button:active {
+      background: var(--bg-elevated);
+    }
+
+    .stepper span {
+      min-width: 34px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .size-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .size-box input {
+      width: 64px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 6px 8px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .catch-rig-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .catch-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .photo-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .photo-thumb-wrap {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-remove {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      border: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      font-size: 10px;
+      line-height: 16px;
+      text-align: center;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .photo-add-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: var(--bg-input);
+      color: var(--text-sub);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      cursor: pointer;
+      gap: 2px;
+    }
+
+    .release-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-sub);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .release-check input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    .skunk-banner {
+      background: rgba(229, 83, 83, 0.12);
+      border: 1px dashed rgba(229, 83, 83, 0.45);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      color: #ffb3b3;
+      font-size: 13.5px;
+    }
+
+    /* 저장 버튼 */
+    .save-submit-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 4px 14px rgba(28, 136, 229, 0.35);
+    }
+
+    .save-submit-btn:active {
+      background: var(--primary-hover);
+    }
+
+    /* 하단 내비게이션 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-header);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 4px calc(8px + var(--safe-bottom));
+      z-index: 50;
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .nav-item svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+    }
+
+    .nav-item.active {
+      color: #4aa8ff;
+    }
+
+    /* 모달 & 바텀시트 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 8, 16, 0.78);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-backdrop.center {
+      align-items: center;
+      padding: 16px;
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px calc(20px + var(--safe-bottom));
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.center .sheet-panel {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 18px;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vertical-option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vertical-option {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .vertical-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: #6ab8ff;
+    }
+
+    /* 아날로그 24시간 시계 다이얼 */
+    .clock-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .clock-digital-display {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .clock-part-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 30px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .clock-part-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: #ffffff;
+    }
+
+    .clock-face {
+      position: relative;
+      width: 268px;
+      height: 268px;
+      border-radius: 50%;
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .clock-center-dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: var(--primary);
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+
+    .clock-hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      width: 2.5px;
+      background: var(--primary);
+      transform-origin: bottom center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .clock-hand::after {
+      content: "";
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(28, 136, 229, 0.28);
+      border: 1.5px solid var(--primary);
+    }
+
+    .clock-num {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      margin-left: -15px;
+      margin-top: -15px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      z-index: 4;
+    }
+
+    .clock-num.inner {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .clock-num.selected {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* 홈 / 조과일지 / 관리 탭 카드 */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: #5eb2ff;
+      margin-bottom: 3px;
+    }
+
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+
+    .log-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .log-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .log-date {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .log-badge {
+      background: var(--primary-soft);
+      color: #6ab8ff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .log-spot {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .log-summary {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .manage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+
+    .manage-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .manage-card p {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .full-btn {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .full-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* 전체 화면 사진 뷰어 */
+    .photo-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 12, 0.96);
+      z-index: 250;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      user-select: none;
+    }
+
+    .photo-lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-top {
+      position: absolute;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #f1f5fb;
+      z-index: 2;
+    }
+
+    .lightbox-counter {
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(19, 31, 51, 0.85);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+
+    .lightbox-close {
+      background: rgba(19, 31, 51, 0.9);
+      border: 1px solid var(--border);
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 10px;
+      transition: transform 0.2s ease;
+      touch-action: pan-y;
+    }
+
+    .lightbox-img.zoomed {
+      transform: scale(1.85);
+      cursor: zoom-out;
+    }
+
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(19, 31, 51, 0.78);
+      border: 1px solid var(--border);
+      color: #fff;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-prev { left: 10px; }
+    .lightbox-next { right: 10px; }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      bottom: calc(84px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1d314f;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 24px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    textarea.input-box {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="app-title">🎣 출조일기</div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btnOpenMapQuick" title="포인트 지도 확인">🧭</button>
+        <button type="button" class="icon-btn" id="btnResetForm" title="입력 초기화">↺</button>
+      </div>
+    </div>
+    <div class="sub-banner" id="headerSubBanner">새 출조 기록 등록</div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ==================== 탭 1: 홈 ==================== -->
+    <section id="view-home" class="tab-view">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="homeTotalTrips">0</div>
+          <div class="stat-lbl">총 출조</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="homeTotalCatch">0</div>
+          <div class="stat-lbl">총 마릿수</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="homeMaxSize">-</div>
+          <div class="stat-lbl">최대 기록(cm)</div>
+        </div>
+      </div>
+
+      <button type="button" class="save-submit-btn" style="margin-bottom: 18px;" onclick="switchTab('record')">
+        + 새 출조 기록하기
+      </button>
+
+      <div class="section-header">
+        <span class="section-title">최근 출조 기록</span>
+      </div>
+      <div id="homeRecentList"></div>
+    </section>
+
+    <!-- ==================== 탭 2: 기록하기 ==================== -->
+    <section id="view-record" class="tab-view active">
+      <input type="hidden" id="editingLogId" value="" />
+
+      <!-- 1단계: 기본 정보 -->
+      <div class="section-block">
+        <div class="section-header">
+          <span class="section-title">기본 정보</span>
+          <span id="totalDurationBadge" style="font-size:12px; color:#6ab8ff; font-weight:600;"></span>
+        </div>
+
+        <!-- 출조 날짜 -->
+        <div style="margin-bottom: 8px;">
+          <input type="date" id="tripDate" class="input-box" />
+        </div>
+
+        <!-- 시작 시간 / 종료 시간 (24시간제 시계 다이얼) -->
+        <div class="row-2" style="margin-bottom: 4px;">
+          <div>
+            <div class="field-label">시작 시간</div>
+            <div class="select-trigger" id="triggerStartTime" onclick="openClockModal('start')">
+              <span class="placeholder" id="displayStartTime">시계 설정</span>
+              <span>🕒</span>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">종료 시간</div>
+            <div class="select-trigger" id="triggerEndTime" onclick="openClockModal('end')">
+              <span class="placeholder" id="displayEndTime">시계 설정</span>
+              <span>🕒</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 낚시 장르 대분류 (5종) -->
+        <div class="genre-grid" id="genreMainGrid">
+          <button type="button" class="chip-btn active" data-genre="워킹 루어·지깅">워킹 루어·지깅</button>
+          <button type="button" class="chip-btn" data-genre="선상 루어·지깅">선상 루어·지깅</button>
+          <button type="button" class="chip-btn" data-genre="선상·에깅">선상·에깅</button>
+          <button type="button" class="chip-btn" data-genre="선상·외줄">선상·외줄</button>
+          <button type="button" class="chip-btn" data-genre="찌낚시">찌낚시</button>
+        </div>
+
+        <!-- 낚시 종류 소분류 (직접입력 + 자동추천 + 즐겨찾기) -->
+        <div style="margin-top: 10px;">
+          <div class="field-label">
+            <span>세부 낚시 종류 (소분류)</span>
+            <span style="font-size:11px; color:var(--text-muted);">입력 시 통계 자동 반영</span>
+          </div>
+          <div class="input-with-actions">
+            <input type="text" id="subGenreInput" class="input-box" placeholder="예: 서프루어, 쇼어지깅, 갑오징어, 갈치..." autocomplete="off" />
+            <button type="button" class="inline-action-btn" id="btnFavSubGenre" title="낚시 종류 즐겨찾기 저장">★</button>
+          </div>
+          <div class="suggest-bar" id="subGenreSuggestBar"></div>
+        </div>
+
+        <!-- 출조지 (낚시 포인트) -->
+        <div style="margin-top: 12px;">
+          <div class="field-label">
+            <span>출조지 (낚시 포인트)</span>
+            <span style="font-size:11px; color:var(--text-muted);">직접 입력 / 즐겨찾기 / 지도</span>
+          </div>
+          <div class="input-with-actions">
+            <input type="text" id="spotInput" class="input-box" placeholder="포인트 이름 입력 (예: 영흥도 농어바위)" autocomplete="off" />
+            <button type="button" class="inline-action-btn" id="btnFavSpot" title="포인트 즐겨찾기">★</button>
+            <button type="button" class="inline-action-btn" id="btnSpotMap" title="지도에서 위치 확인">📍지도</button>
+          </div>
+          <div class="suggest-bar" id="spotSuggestBar"></div>
+        </div>
+      </div>
+
+      <!-- 2단계: 물때 & 해황 (선택한 값만 깔끔하게 표시) -->
+      <div class="section-block">
+        <div class="section-header">
+          <span class="section-title">물때 &amp; 해황</span>
+          <span style="font-size:11px; color:var(--text-muted);">탭하여 선택 · 미입력 공란 허용</span>
+        </div>
+
+        <div class="row-2" style="margin-bottom: 8px;">
+          <!-- 물때 -->
+          <div>
+            <div class="field-label">물때</div>
+            <div class="select-trigger" id="triggerTide" onclick="openTideModal()">
+              <span class="placeholder" id="displayTide">선택</span>
+              <span style="color:var(--text-muted); font-size:12px;">▼</span>
+            </div>
+          </div>
+          <!-- 조류 흐름 -->
+          <div>
+            <div class="field-label">조류 흐름</div>
+            <div class="select-trigger" id="triggerCurrent" onclick="openCurrentModal()">
+              <span class="placeholder" id="displayCurrent">선택</span>
+              <span style="color:var(--text-muted); font-size:12px;">▼</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 날씨 & 바다 상태 4종 -->
+        <div class="row-4">
+          <div>
+            <div class="field-label">날씨</div>
+            <div class="select-trigger" style="padding:10px 8px; font-size:13px;" id="triggerWeather" onclick="openWeatherModal()">
+              <span class="placeholder" id="displayWeather">선택</span>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">풍속(m/s)</div>
+            <div class="select-trigger" style="padding:10px 8px; font-size:13px;" id="triggerWind" onclick="openNumericModal('wind', '풍속 입력 (m/s)', '예: 3.5')">
+              <span class="placeholder" id="displayWind">공란</span>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">수온(°C)</div>
+            <div class="select-trigger" style="padding:10px 8px; font-size:13px;" id="triggerTemp" onclick="openNumericModal('temp', '수온 입력 (°C)', '예: 14.5')">
+              <span class="placeholder" id="displayTemp">공란</span>
+            </div>
+          </div>
+          <div>
+            <div class="field-label">파고(m)</div>
+            <div class="select-trigger" style="padding:10px 8px; font-size:13px;" id="triggerWave" onclick="openNumericModal('wave', '파고 입력 (m)', '예: 0.6')">
+              <span class="placeholder" id="displayWave">공란</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3단계: 조과 기록 -->
+      <div class="section-block">
+        <div class="section-header">
+          <span class="section-title">조과 기록</span>
+          <div class="catch-toolbar">
+            <button type="button" class="btn-sm" id="btnToggleSkunk">꽝 (조과 없음)</button>
+            <button type="button" class="btn-sm primary-outline" id="btnAddSpecies">+ 어종 추가</button>
+          </div>
+        </div>
+
+        <div id="skunkBanner" class="skunk-banner" style="display:none;">
+          🎣 이날은 조과 없음(꽝)으로 기록됩니다. 어종을 추가하면 자동으로 해제됩니다.
+        </div>
+
+        <div class="catch-list" id="catchList"></div>
+      </div>
+
+      <!-- 4단계: 채비 & 메모 -->
+      <div class="section-block">
+        <div class="section-header">
+          <span class="section-title">채비 &amp; 메모</span>
+          <button type="button" class="btn-sm" id="btnOpenRigPreset">채비 프리셋</button>
+        </div>
+
+        <div class="field-label">기본 채비 정보</div>
+        <div class="input-with-actions" style="margin-bottom: 10px;">
+          <input type="text" id="rigInput" class="input-box" placeholder="예: 9ft MH 로드 / PE 1.5호 / 쇼크리더 30lb" />
+          <button type="button" class="inline-action-btn" id="btnSaveRigPreset" title="현재 채비를 프리셋으로 저장">저장</button>
+        </div>
+
+        <div class="field-label">출조 메모</div>
+        <textarea id="memoInput" class="input-box" placeholder="현장 상황, 입질 시간대, 조류 변화, 메모를 자유롭게 입력하세요." style="margin-bottom: 10px;"></textarea>
+
+        <div class="field-label">
+          <span>현장 사진 첨부 (최대 6장)</span>
+          <span id="fieldPhotoCount" style="font-size:11px;">0 / 6</span>
+        </div>
+        <div class="photo-strip" id="fieldPhotoStrip"></div>
+        <input type="file" id="fieldPhotoFileInput" accept="image/*" multiple style="display:none;" />
+      </div>
+
+      <button type="button" class="save-submit-btn" id="btnSaveRecord">출조 기록 저장하기</button>
+    </section>
+
+    <!-- ==================== 탭 3: 조과일지 ==================== -->
+    <section id="view-logs" class="tab-view">
+      <div style="margin-bottom: 10px;">
+        <input type="text" id="logSearchInput" class="input-box" placeholder="출조지, 어종, 세부 낚시 종류, 메모 검색..." />
+      </div>
+
+      <!-- 세부 낚시 종류 자동 통계 -->
+      <div class="manage-card" style="padding:12px;">
+        <div class="field-label" style="margin-bottom:8px;">
+          <span style="font-weight:700; color:var(--text-main);">📊 세부 낚시 종류별 출조 통계</span>
+          <span style="font-size:11px;">자동 집계</span>
+        </div>
+        <div class="suggest-bar" id="subGenreStatsBar"></div>
+      </div>
+
+      <div id="allLogsList"></div>
+    </section>
+
+    <!-- ==================== 탭 4: 내 정보·관리 ==================== -->
+    <section id="view-manage" class="tab-view">
+      <div class="manage-card">
+        <h3>💾 데이터 백업 및 복원</h3>
+        <p>모든 출조 기록과 사진은 이 기기 브라우저에 자동 저장됩니다. 기기 변경이나 브라우저 초기화에 대비해 백업 파일을 저장해 두세요.</p>
+        <button type="button" class="full-btn primary" id="btnExportJson">📥 JSON 백업 다운로드 (사진 포함)</button>
+        <button type="button" class="full-btn" id="btnImportJson">📤 백업 파일 불러오기 (복원)</button>
+        <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;" />
+        <button type="button" class="full-btn" id="btnExportCsv">📊 CSV 내보내기 (엑셀·한셀용)</button>
+      </div>
+
+      <div class="manage-card">
+        <h3>⭐ 즐겨찾기 포인트 관리</h3>
+        <div class="suggest-bar" id="manageFavSpots"></div>
+      </div>
+
+      <div class="manage-card">
+        <h3>🎣 즐겨찾기 낚시 종류 관리</h3>
+        <div class="suggest-bar" id="manageFavSubGenres"></div>
+      </div>
+
+      <div class="manage-card">
+        <h3>🧰 저장된 채비 프리셋</h3>
+        <div id="manageRigPresets"></div>
+      </div>
+
+      <div class="manage-card">
+        <h3>📱 스마트폰 앱으로 설치하는 방법</h3>
+        <p>
+          • <b>아이폰(Safari):</b> 하단 공유 버튼 [□↑] → <b>'홈 화면에 추가'</b><br/>
+          • <b>갤럭시(Chrome):</b> 우측 상단 메뉴 [⋮] → <b>'홈 화면에 추가'</b> 또는 <b>'앱 설치'</b>
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 하단 내비게이션 -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item" data-tab="home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+      <span>홈</span>
+    </button>
+    <button type="button" class="nav-item active" data-tab="record" onclick="switchTab('record')">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>기록하기</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="logs" onclick="switchTab('logs')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <span>조과일지</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="manage" onclick="switchTab('manage')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>내 정보·관리</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 공통 바텀시트 / 모달 ==================== -->
+  <!-- 1. 단일 선택 목록 모달 (물때, 조류, 날씨, 채비 프리셋 등) -->
+  <div class="modal-backdrop" id="listModal" onclick="if(event.target===this) closeModal('listModal')">
+    <div class="sheet-panel">
+      <div class="sheet-title">
+        <span id="listModalTitle">선택</span>
+        <button type="button" class="btn-sm" onclick="closeModal('listModal')">닫기</button>
+      </div>
+      <div class="vertical-option-list" id="listModalOptions"></div>
+    </div>
+  </div>
+
+  <!-- 2. 숫자 직접 입력 모달 (풍속, 수온, 파고) -->
+  <div class="modal-backdrop center" id="numericModal" onclick="if(event.target===this) closeModal('numericModal')">
+    <div class="sheet-panel">
+      <div class="sheet-title">
+        <span id="numericModalTitle">값 입력</span>
+        <button type="button" class="btn-sm" onclick="closeModal('numericModal')">닫기</button>
+      </div>
+      <input type="number" step="0.1" inputmode="decimal" id="numericModalInput" class="input-box" style="font-size:18px; font-weight:700; margin-bottom:12px;" />
+      <div class="row-2">
+        <button type="button" class="full-btn" id="btnNumericClear">공란으로 비우기</button>
+        <button type="button" class="full-btn primary" id="btnNumericConfirm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 24시간 시계 시침/분침 설정 모달 -->
+  <div class="modal-backdrop center" id="clockModal" onclick="if(event.target===this) closeModal('clockModal')">
+    <div class="sheet-panel">
+      <div class="sheet-title">
+        <span id="clockModalTitle">시작 시간 설정 (24시간제)</span>
+        <button type="button" class="btn-sm" onclick="closeModal('clockModal')">닫기</button>
+      </div>
+      <div class="clock-wrapper">
+        <div class="clock-digital-display">
+          <button type="button" class="clock-part-btn active" id="clockHourBtn" onclick="setClockMode('hour')">06</button>
+          <span>:</span>
+          <button type="button" class="clock-part-btn" id="clockMinBtn" onclick="setClockMode('minute')">00</button>
+        </div>
+        <div style="font-size:12px; color:var(--text-sub);" id="clockGuideText">시(00~23)를 선택하세요 (안쪽: 12~23시)</div>
+        <div class="clock-face" id="clockFace">
+          <div class="clock-center-dot"></div>
+          <div class="clock-hand" id="clockHand"></div>
+        </div>
+        <div class="row-2" style="width:100%; margin-top:4px;">
+          <button type="button" class="full-btn" id="btnClockClear">시간 비우기</button>
+          <button type="button" class="full-btn primary" id="btnClockConfirm">시간 적용</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 지도 연동 선택 모달 -->
+  <div class="modal-backdrop" id="mapModal" onclick="if(event.target===this) closeModal('mapModal')">
+    <div class="sheet-panel">
+      <div class="sheet-title">
+        <span id="mapModalTitle">지도에서 위치 확인</span>
+        <button type="button" class="btn-sm" onclick="closeModal('mapModal')">닫기</button>
+      </div>
+      <div class="vertical-option-list" id="mapModalOptions"></div>
+    </div>
+  </div>
+
+  <!-- 5. 기록 상세 보기 모달 -->
+  <div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
+    <div class="sheet-panel" id="detailModalBody"></div>
+  </div>
+
+  <!-- 6. 전체 화면 사진 뷰어 -->
+  <div class="photo-lightbox" id="photoLightbox" onclick="handleLightboxBackdropClick(event)">
+    <div class="lightbox-top">
+      <span class="lightbox-counter" id="lightboxCounter">1 / 1</span>
+      <button type="button" class="lightbox-close" onclick="closePhotoLightbox()">✕</button>
+    </div>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" onclick="stepLightbox(-1)">‹</button>
+    <img id="lightboxImg" class="lightbox-img" src="" alt="확대 사진" ondblclick="toggleLightboxZoom()" />
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" onclick="stepLightbox(1)">›</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =====================================================================
+       0. PWA 동적 아이콘 & 매니페스트 등록 (단일 index.html 배포 지원)
+    ===================================================================== */
+    (function setupPWA() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0e1828';
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillStyle = '#1c88e5';
+        ctx.beginPath();
+        ctx.arc(96, 96, 72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 64px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎣', 96, 100);
+        const iconUrl = canvas.toDataURL('image/png');
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: '출조일기 - 나만의 바다낚시 기록',
+          short_name: '출조일기',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0a111c',
+          theme_color: '#0e1828',
+          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {}
+    })();
+
+    /* =====================================================================
+       1. IndexedDB + LocalStorage 하이브리드 저장소
+    ===================================================================== */
+    const DB_NAME = 'ChuljoDiaryDB';
+    const DB_VERSION = 1;
+    const STORE_LOGS = 'logs';
+    const META_KEY = 'chuljo_meta_v1';
+
+    let dbInstance = null;
+    let allLogs = [];
+    let metaData = {
+      favSpots: ['영흥도 농어바위', '소무의도'],
+      favSubGenres: ['서프루어', '쇼어지깅', '갑오징어'],
+      favSpecies: ['삼치', '광어', '우럭', '농어', '갑오징어', '무늬오징어'],
+      rigPresets: [
+        '9ft MH 로드 / PE 1.5호 / 메탈지그 30g',
+        '에깅 로드 8.6ft / PE 0.6호 / 신수평에기 1.8호'
+      ]
+    };
+
+    function loadMeta() {
+      try {
+        const raw = localStorage.getItem(META_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          metaData = { ...metaData, ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveMeta() {
+      localStorage.setItem(META_KEY, JSON.stringify(metaData));
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_LOGS)) {
+            db.createObjectStore(STORE_LOGS, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAllLogs() {
+      return new Promise((resolve, reject) => {
+        const tx = dbInstance.transaction(STORE_LOGS, 'readonly');
+        const store = tx.objectStore(STORE_LOGS);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          list.sort((a, b) => (b.date + (b.startTime || '')).localeCompare(a.date + (a.startTime || '')));
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPutLog(log) {
+      return new Promise((resolve, reject) => {
+        const tx = dbInstance.transaction(STORE_LOGS, 'readwrite');
+        tx.objectStore(STORE_LOGS).put(log);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbDeleteLog(id) {
+      return new Promise((resolve, reject) => {
+        const tx = dbInstance.transaction(STORE_LOGS, 'readwrite');
+        tx.objectStore(STORE_LOGS).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    /* =====================================================================
+       2. 현재 작성 중인 폼 상태
+    ===================================================================== */
+    const formState = {
+      startTime: '',
+      endTime: '',
+      genreMain: '워킹 루어·지깅',
+      tide: '',
+      current: '',
+      weather: '',
+      wind: '',
+      temp: '',
+      wave: '',
+      isSkunk: false,
+      catches: [],
+      fieldPhotos: []
+    };
+
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    /* =====================================================================
+       3. 탭 전환
+    ===================================================================== */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.getElementById(`view-${tabName}`).classList.add('active');
+      document.querySelector(`.nav-item[data-tab="${tabName}"]`).classList.add('active');
+
+      const titles = {
+        home: '출조 요약 대시보드',
+        record: document.getElementById('editingLogId').value ? '출조 기록 수정' : '새 출조 기록 등록',
+        logs: '전체 조과일지 & 통계',
+        manage: '내 정보 · 백업 · 즐겨찾기 관리'
+      };
+      document.getElementById('headerSubBanner').textContent = titles[tabName] || '출조일기';
+
+      if (tabName === 'home') renderHomeView();
+      if (tabName === 'logs') renderLogsView();
+      if (tabName === 'manage') renderManageView();
+    }
+
+    /* =====================================================================
+       4. 24시간제 시계 다이얼 (시작 시간 / 종료 시간)
+    ===================================================================== */
+    let clockTarget = 'start';
+    let clockMode = 'hour';
+    let clockHour = 6;
+    let clockMin = 0;
+
+    function openClockModal(target) {
+      clockTarget = target;
+      clockMode = 'hour';
+      const currentVal = target === 'start' ? formState.startTime : formState.endTime;
+      if (currentVal && currentVal.includes(':')) {
+        const [h, m] = currentVal.split(':').map(Number);
+        clockHour = isNaN(h) ? 6 : h;
+        clockMin = isNaN(m) ? 0 : m;
+      } else {
+        clockHour = target === 'start' ? 5 : 11;
+        clockMin = 0;
+      }
+      document.getElementById('clockModalTitle').textContent =
+        target === 'start' ? '시작 시간 설정 (24시간제)' : '종료 시간 설정 (24시간제)';
+      updateClockDigital();
+      setClockMode('hour');
+      openModal('clockModal');
+    }
+
+    function updateClockDigital() {
+      document.getElementById('clockHourBtn').textContent = String(clockHour).padStart(2, '0');
+      document.getElementById('clockMinBtn').textContent = String(clockMin).padStart(2, '0');
+    }
+
+    function setClockMode(mode) {
+      clockMode = mode;
+      document.getElementById('clockHourBtn').classList.toggle('active', mode === 'hour');
+      document.getElementById('clockMinBtn').classList.toggle('active', mode === 'minute');
+      document.getElementById('clockGuideText').textContent =
+        mode === 'hour' ? '시(00~23)를 선택하세요 (안쪽: 12~23시)' : '분(00~55)을 선택하세요';
+      renderClockFace();
+    }
+
+    function renderClockFace() {
+      const face = document.getElementById('clockFace');
+      face.querySelectorAll('.clock-num').forEach(n => n.remove());
+
+      const cx = 132, cy = 132;
+      const hand = document.getElementById('clockHand');
+
+      if (clockMode === 'hour') {
+        for (let i = 0; i < 12; i++) {
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const r = 108;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          const btn = document.createElement('div');
+          btn.className = 'clock-num' + (clockHour === i ? ' selected' : '');
+          btn.style.left = x + 'px';
+          btn.style.top = y + 'px';
+          btn.textContent = String(i).padStart(2, '0');
+          btn.onclick = () => {
+            clockHour = i;
+            updateClockDigital();
+            setClockMode('minute');
+          };
+          face.appendChild(btn);
+        }
+        for (let i = 12; i < 24; i++) {
+          const idx = i - 12;
+          const angle = (idx * 30 - 90) * (Math.PI / 180);
+          const r = 72;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          const btn = document.createElement('div');
+          btn.className = 'clock-num inner' + (clockHour === i ? ' selected' : '');
+          btn.style.left = x + 'px';
+          btn.style.top = y + 'px';
+          btn.textContent = String(i).padStart(2, '0');
+          btn.onclick = () => {
+            clockHour = i;
+            updateClockDigital();
+            setClockMode('minute');
+          };
+          face.appendChild(btn);
+        }
+        const deg = (clockHour % 12) * 30;
+        const len = clockHour >= 12 ? 72 : 108;
+        hand.style.height = len + 'px';
+        hand.style.transform = `translateX(-50%) rotate(${deg}deg)`;
+      } else {
+        for (let i = 0; i < 12; i++) {
+          const val = i * 5;
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const r = 104;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          const btn = document.createElement('div');
+          btn.className = 'clock-num' + (clockMin === val ? ' selected' : '');
+          btn.style.left = x + 'px';
+          btn.style.top = y + 'px';
+          btn.textContent = String(val).padStart(2, '0');
+          btn.onclick = () => {
+            clockMin = val;
+            updateClockDigital();
+            renderClockFace();
+          };
+          face.appendChild(btn);
+        }
+        const deg = clockMin * 6;
+        hand.style.height = '104px';
+        hand.style.transform = `translateX(-50%) rotate(${deg}deg)`;
+      }
+    }
+
+    document.getElementById('btnClockConfirm').onclick = () => {
+      const formatted = `${String(clockHour).padStart(2, '0')}:${String(clockMin).padStart(2, '0')}`;
+      if (clockTarget === 'start') {
+        formState.startTime = formatted;
+      } else {
+        formState.endTime = formatted;
+      }
+      syncTimeDisplays();
+      closeModal('clockModal');
+    };
+
+    document.getElementById('btnClockClear').onclick = () => {
+      if (clockTarget === 'start') formState.startTime = '';
+      else formState.endTime = '';
+      syncTimeDisplays();
+      closeModal('clockModal');
+    };
+
+    function syncTimeDisplays() {
+      const sEl = document.getElementById('displayStartTime');
+      const sTrig = document.getElementById('triggerStartTime');
+      if (formState.startTime) {
+        sEl.textContent = formState.startTime;
+        sEl.className = 'value-text';
+        sTrig.classList.add('has-value');
+      } else {
+        sEl.textContent = '시계 설정';
+        sEl.className = 'placeholder';
+        sTrig.classList.remove('has-value');
+      }
+
+      const eEl = document.getElementById('displayEndTime');
+      const eTrig = document.getElementById('triggerEndTime');
+      if (formState.endTime) {
+        eEl.textContent = formState.endTime;
+        eEl.className = 'value-text';
+        eTrig.classList.add('has-value');
+      } else {
+        eEl.textContent = '시계 설정';
+        eEl.className = 'placeholder';
+        eTrig.classList.remove('has-value');
+      }
+
+      const badge = document.getElementById('totalDurationBadge');
+      if (formState.startTime && formState.endTime) {
+        const [sh, sm] = formState.startTime.split(':').map(Number);
+        const [eh, em] = formState.endTime.split(':').map(Number);
+        let diff = (eh * 60 + em) - (sh * 60 + sm);
+        if (diff < 0) diff += 24 * 60;
+        const dh = Math.floor(diff / 60);
+        const dm = diff % 60;
+        badge.textContent = `총 ${dh}시간 ${dm > 0 ? dm + '분' : ''}`;
+      } else {
+        badge.textContent = '';
+      }
+    }
+
+    /* =====================================================================
+       5. 1단계: 장르, 소분류 추천/즐겨찾기, 출조지 추천/즐겨찾기/지도
+    ===================================================================== */
+    document.querySelectorAll('#genreMainGrid .chip-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#genreMainGrid .chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        formState.genreMain = btn.dataset.genre;
+      };
+    });
+
+    function renderSubGenreSuggestions() {
+      const bar = document.getElementById('subGenreSuggestBar');
+      const query = document.getElementById('subGenreInput').value.trim().toLowerCase();
+      const historySet = new Set(allLogs.map(l => l.subGenre).filter(Boolean));
+      const combined = [];
+
+      metaData.favSubGenres.forEach(item => {
+        if (!query || item.toLowerCase().includes(query)) {
+          combined.push({ text: item, fav: true });
+        }
+      });
+      historySet.forEach(item => {
+        if (!metaData.favSubGenres.includes(item) && (!query || item.toLowerCase().includes(query))) {
+          combined.push({ text: item, fav: false });
+        }
+      });
+
+      bar.innerHTML = combined.slice(0, 8).map(item => `
+        <span class="suggest-pill ${item.fav ? 'fav' : ''}" onclick="selectSubGenre('${item.text.replace(/'/g, "\\'")}')">
+          ${item.fav ? '★ ' : ''}${item.text}
+        </span>
+      `).join('');
+      updateFavStarButtons();
+    }
+
+    function selectSubGenre(val) {
+      document.getElementById('subGenreInput').value = val;
+      updateFavStarButtons();
+    }
+
+    document.getElementById('subGenreInput').addEventListener('input', renderSubGenreSuggestions);
+
+    document.getElementById('btnFavSubGenre').onclick = () => {
+      const val = document.getElementById('subGenreInput').value.trim();
+      if (!val) return showToast('먼저 세부 낚시 종류를 입력하세요.');
+      const idx = metaData.favSubGenres.indexOf(val);
+      if (idx >= 0) {
+        metaData.favSubGenres.splice(idx, 1);
+        showToast(`'${val}' 즐겨찾기 해제됨`);
+      } else {
+        metaData.favSubGenres.unshift(val);
+        showToast(`'${val}' 낚시 종류 즐겨찾기 등록!`);
+      }
+      saveMeta();
+      renderSubGenreSuggestions();
+    };
+
+    function renderSpotSuggestions() {
+      const bar = document.getElementById('spotSuggestBar');
+      const query = document.getElementById('spotInput').value.trim().toLowerCase();
+      const historySet = new Set(allLogs.map(l => l.spot).filter(Boolean));
+      const combined = [];
+
+      metaData.favSpots.forEach(item => {
+        if (!query || item.toLowerCase().includes(query)) {
+          combined.push({ text: item, fav: true });
+        }
+      });
+      historySet.forEach(item => {
+        if (!metaData.favSpots.includes(item) && (!query || item.toLowerCase().includes(query))) {
+          combined.push({ text: item, fav: false });
+        }
+      });
+
+      bar.innerHTML = combined.slice(0, 8).map(item => `
+        <span class="suggest-pill ${item.fav ? 'fav' : ''}" onclick="selectSpot('${item.text.replace(/'/g, "\\'")}')">
+          ${item.fav ? '★ ' : ''}${item.text}
+        </span>
+      `).join('');
+      updateFavStarButtons();
+    }
+
+    function selectSpot(val) {
+      document.getElementById('spotInput').value = val;
+      updateFavStarButtons();
+    }
+
+    document.getElementById('spotInput').addEventListener('input', renderSpotSuggestions);
+
+    document.getElementById('btnFavSpot').onclick = () => {
+      const val = document.getElementById('spotInput').value.trim();
+      if (!val) return showToast('먼저 출조지(포인트)를 입력하세요.');
+      const idx = metaData.favSpots.indexOf(val);
+      if (idx >= 0) {
+        metaData.favSpots.splice(idx, 1);
+        showToast(`'${val}' 즐겨찾기 해제됨`);
+      } else {
+        metaData.favSpots.unshift(val);
+        showToast(`'${val}' 즐겨찾기 포인트 저장!`);
+      }
+      saveMeta();
+      renderSpotSuggestions();
+    };
+
+    function updateFavStarButtons() {
+      const subVal = document.getElementById('subGenreInput').value.trim();
+      document.getElementById('btnFavSubGenre').classList.toggle('star-active', metaData.favSubGenres.includes(subVal));
+
+      const spotVal = document.getElementById('spotInput').value.trim();
+      document.getElementById('btnFavSpot').classList.toggle('star-active', metaData.favSpots.includes(spotVal));
+    }
+
+    function openSpotMapPicker() {
+      const spot = document.getElementById('spotInput').value.trim();
+      const q = encodeURIComponent(spot || '바다낚시 포인트');
+      document.getElementById('mapModalTitle').textContent = spot ? `📍 '${spot}' 지도 확인` : '📍 지도 앱 열기';
+      document.getElementById('mapModalOptions').innerHTML = `
+        <a class="vertical-option" style="text-decoration:none;" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">
+          <span>🟢 네이버 지도에서 열기</span><span>↗</span>
+        </a>
+        <a class="vertical-option" style="text-decoration:none;" href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">
+          <span>🟡 카카오맵에서 열기</span><span>↗</span>
+        </a>
+        <a class="vertical-option" style="text-decoration:none;" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">
+          <span>🔵 구글 지도에서 열기</span><span>↗</span>
+        </a>
+      `;
+      openModal('mapModal');
+    }
+
+    document.getElementById('btnSpotMap').onclick = openSpotMapPicker;
+    document.getElementById('btnOpenMapQuick').onclick = openSpotMapPicker;
+
+    /* =====================================================================
+       6. 2단계: 물때 & 해황 (선택한 값만 깔끔하게 표시)
+    ===================================================================== */
+    function openVerticalSelectModal(title, options, currentVal, onSelect) {
+      document.getElementById('listModalTitle').textContent = title;
+      const box = document.getElementById('listModalOptions');
+      box.innerHTML = options.map(opt => {
+        const isSel = opt === currentVal;
+        return `
+          <button type="button" class="vertical-option ${isSel ? 'selected' : ''}" data-val="${opt}">
+            <span>${opt || '공란 (선택 해제)'}</span>
+            <span>${isSel ? '✓' : ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      box.querySelectorAll('.vertical-option').forEach(btn => {
+        btn.onclick = () => {
+          onSelect(btn.dataset.val);
+          closeModal('listModal');
+        };
+      });
+      openModal('listModal');
+    }
+
+    function openTideModal() {
+      const tides = [''];
+      for (let i = 1; i <= 13; i++) tides.push(`${i}물`);
+      tides.push('조금', '무시');
+      openVerticalSelectModal('물때 선택 (1물~13물, 조금, 무시)', tides, formState.tide, (val) => {
+        formState.tide = val;
+        syncSeaDisplays();
+      });
+    }
+
+    function openCurrentModal() {
+      const currents = ['', '들물', '날물', '만조 전후', '간조 전후', '정조'];
+      openVerticalSelectModal('조류 흐름 선택', currents, formState.current, (val) => {
+        formState.current = val;
+        syncSeaDisplays();
+      });
+    }
+
+    function openWeatherModal() {
+      const weathers = ['', '맑음', '흐림', '안개', '비', '바람'];
+      openVerticalSelectModal('날씨 선택', weathers, formState.weather, (val) => {
+        formState.weather = val;
+        syncSeaDisplays();
+      });
+    }
+
+    let numericTarget = 'wind';
+    function openNumericModal(key, title, placeholder) {
+      numericTarget = key;
+      document.getElementById('numericModalTitle').textContent = title;
+      const inp = document.getElementById('numericModalInput');
+      inp.placeholder = placeholder;
+      inp.value = formState[key] || '';
+      openModal('numericModal');
+      setTimeout(() => inp.focus(), 100);
+    }
+
+    document.getElementById('btnNumericConfirm').onclick = () => {
+      const val = document.getElementById('numericModalInput').value.trim();
+      formState[numericTarget] = val;
+      syncSeaDisplays();
+      closeModal('numericModal');
+    };
+
+    document.getElementById('btnNumericClear').onclick = () => {
+      formState[numericTarget] = '';
+      syncSeaDisplays();
+      closeModal('numericModal');
+    };
+
+    function setTriggerDisplay(triggerId, displayId, val, suffix, emptyText) {
+      const trig = document.getElementById(triggerId);
+      const disp = document.getElementById(displayId);
+      if (val !== '' && val !== null && val !== undefined) {
+        disp.textContent = `${val}${suffix}`;
+        disp.className = 'value-text';
+        trig.classList.add('has-value');
+      } else {
+        disp.textContent = emptyText;
+        disp.className = 'placeholder';
+        trig.classList.remove('has-value');
+      }
+    }
+
+    function syncSeaDisplays() {
+      setTriggerDisplay('triggerTide', 'displayTide', formState.tide, '', '선택');
+      setTriggerDisplay('triggerCurrent', 'displayCurrent', formState.current, '', '선택');
+      setTriggerDisplay('triggerWeather', 'displayWeather', formState.weather, '', '선택');
+      setTriggerDisplay('triggerWind', 'displayWind', formState.wind, 'm/s', '공란');
+      setTriggerDisplay('triggerTemp', 'displayTemp', formState.temp, '°C', '공란');
+      setTriggerDisplay('triggerWave', 'displayWave', formState.wave, 'm', '공란');
+    }
+
+    /* =====================================================================
+       7. 이미지 리사이즈 압축 유틸 (모바일 저장 용량 최적화)
+    ===================================================================== */
+    function compressImageFile(file, maxWidth = 1024, quality = 0.78) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       8. 3단계: 조과 기록 (어종별 카드, 최대 6장 사진, 개별 채비, 꽝 버튼)
+    ===================================================================== */
+    const MAX_PHOTOS = 6;
+
+    function addCatchCard(initial = {}) {
+      if (formState.isSkunk) {
+        formState.isSkunk = false;
+        syncSkunkUI();
+      }
+      formState.catches.push({
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        species: initial.species || '',
+        count: initial.count || 1,
+        maxSize: initial.maxSize || '',
+        rig: initial.rig || '',
+        released: !!initial.released,
+        photos: Array.isArray(initial.photos) ? [...initial.photos] : []
+      });
+      renderCatchList();
+    }
+
+    document.getElementById('btnAddSpecies').onclick = () => addCatchCard();
+
+    document.getElementById('btnToggleSkunk').onclick = () => {
+      formState.isSkunk = !formState.isSkunk;
+      if (formState.isSkunk) {
+        formState.catches = [];
+        renderCatchList();
+      }
+      syncSkunkUI();
+    };
+
+    function syncSkunkUI() {
+      document.getElementById('btnToggleSkunk').classList.toggle('skunk-active', formState.isSkunk);
+      document.getElementById('skunkBanner').style.display = formState.isSkunk ? 'block' : 'none';
+    }
+
+    function renderCatchList() {
+      const list = document.getElementById('catchList');
+      const speciesSuggestions = Array.from(new Set([
+        ...metaData.favSpecies,
+        ...allLogs.flatMap(l => (l.catches || []).map(c => c.species)).filter(Boolean)
+      ])).slice(0, 7);
+
+      list.innerHTML = formState.catches.map((item, idx) => `
+        <div class="catch-card">
+          <div class="catch-card-top">
+            <input type="text" class="catch-species-input" placeholder="어종 입력 (예: 삼치, 우럭)"
+              value="${escapeHtml(item.species)}"
+              oninput="formState.catches[${idx}].species = this.value" />
+            <button type="button" class="card-del-btn" onclick="removeCatchCard(${idx})">✕</button>
+          </div>
+
+          <div class="suggest-bar" style="margin-top:0; margin-bottom:10px;">
+            ${speciesSuggestions.map(sp => `
+              <span class="suggest-pill" onclick="setCatchSpecies(${idx}, '${sp.replace(/'/g, "\\'")}')">${sp}</span>
+            `).join('')}
+          </div>
+
+          <div class="catch-mid-row">
+            <div class="stepper">
+              <button type="button" onclick="changeCatchCount(${idx}, -1)">−</button>
+              <span>${item.count}</span>
+              <button type="button" onclick="changeCatchCount(${idx}, 1)">+</button>
+            </div>
+            <div class="size-box">
+              <span>최대 크기</span>
+              <input type="number" step="0.5" inputmode="decimal" placeholder="공란"
+                value="${escapeHtml(item.maxSize)}"
+                oninput="formState.catches[${idx}].maxSize = this.value" />
+              <span>cm</span>
+            </div>
+          </div>
+
+          <input type="text" class="catch-rig-input" placeholder="이 어종 히트 채비/루어 (예: 메탈지그 30g 블루실버)"
+            value="${escapeHtml(item.rig)}"
+            oninput="formState.catches[${idx}].rig = this.value" />
+
+          <div class="catch-bottom-row">
+            <div class="photo-strip">
+              ${item.photos.map((src, pIdx) => `
+                <div class="photo-thumb-wrap">
+                  <img src="${src}" alt="조과사진" />
+                  <button type="button" class="photo-remove" onclick="removeCatchPhoto(${idx}, ${pIdx})">✕</button>
+                </div>
+              `).join('')}
+              ${item.photos.length < MAX_PHOTOS ? `
+                <label class="photo-add-btn">
+                  <span>📷</span>
+                  <span>${item.photos.length}/${MAX_PHOTOS}</span>
+                  <input type="file" accept="image/*" multiple style="display:none;" onchange="handleCatchPhotoUpload(${idx}, this.files)" />
+                </label>
+              ` : ''}
+            </div>
+
+            <label class="release-check">
+              <input type="checkbox" ${item.released ? 'checked' : ''} onchange="formState.catches[${idx}].released = this.checked" />
+              <span>방생</span>
+            </label>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setCatchSpecies(idx, sp) {
+      formState.catches[idx].species = sp;
+      renderCatchList();
+    }
+
+    function changeCatchCount(idx, delta) {
+      const next = Math.max(1, (formState.catches[idx].count || 1) + delta);
+      formState.catches[idx].count = next;
+      renderCatchList();
+    }
+
+    function removeCatchCard(idx) {
+      formState.catches.splice(idx, 1);
+      renderCatchList();
+    }
+
+    async function handleCatchPhotoUpload(idx, files) {
+      const item = formState.catches[idx];
+      const remain = MAX_PHOTOS - item.photos.length;
+      const selected = Array.from(files).slice(0, remain);
+      for (const f of selected) {
+        const dataUrl = await compressImageFile(f);
+        item.photos.push(dataUrl);
+      }
+      renderCatchList();
+    }
+
+    function removeCatchPhoto(idx, pIdx) {
+      formState.catches[idx].photos.splice(pIdx, 1);
+      renderCatchList();
+    }
+
+    /* =====================================================================
+       9. 4단계: 채비 & 메모 & 현장 사진(최대 6장)
+    ===================================================================== */
+    document.getElementById('btnSaveRigPreset').onclick = () => {
+      const val = document.getElementById('rigInput').value.trim();
+      if (!val) return showToast('저장할 채비 내용을 먼저 입력하세요.');
+      if (!metaData.rigPresets.includes(val)) {
+        metaData.rigPresets.unshift(val);
+        saveMeta();
+        showToast('채비 프리셋으로 저장되었습니다!');
+      } else {
+        showToast('이미 저장된 채비 프리셋입니다.');
+      }
+    };
+
+    document.getElementById('btnOpenRigPreset').onclick = () => {
+      if (!metaData.rigPresets.length) return showToast('저장된 채비 프리셋이 없습니다.');
+      openVerticalSelectModal('채비 프리셋 불러오기', metaData.rigPresets, document.getElementById('rigInput').value, (val) => {
+        document.getElementById('rigInput').value = val;
+      });
+    };
+
+    function renderFieldPhotoStrip() {
+      const strip = document.getElementById('fieldPhotoStrip');
+      document.getElementById('fieldPhotoCount').textContent = `${formState.fieldPhotos.length} / ${MAX_PHOTOS}`;
+      strip.innerHTML = formState.fieldPhotos.map((src, idx) => `
+        <div class="photo-thumb-wrap" style="width:64px; height:64px;">
+          <img src="${src}" alt="현장사진" />
+          <button type="button" class="photo-remove" onclick="removeFieldPhoto(${idx})">✕</button>
+        </div>
+      `).join('') + (formState.fieldPhotos.length < MAX_PHOTOS ? `
+        <div class="photo-add-btn" style="width:64px; height:64px;" onclick="document.getElementById('fieldPhotoFileInput').click()">
+          <span style="font-size:16px;">📷</span>
+          <span>사진 추가</span>
+        </div>
+      ` : '');
+    }
+
+    document.getElementById('fieldPhotoFileInput').onchange = async (e) => {
+      const remain = MAX_PHOTOS - formState.fieldPhotos.length;
+      const files = Array.from(e.target.files).slice(0, remain);
+      for (const f of files) {
+        const dataUrl = await compressImageFile(f);
+        formState.fieldPhotos.push(dataUrl);
+      }
+      e.target.value = '';
+      renderFieldPhotoStrip();
+    };
+
+    function removeFieldPhoto(idx) {
+      formState.fieldPhotos.splice(idx, 1);
+      renderFieldPhotoStrip();
+    }
+
+    /* =====================================================================
+       10. 출조 기록 저장 / 수정 / 초기화
+    ===================================================================== */
+    document.getElementById('btnSaveRecord').onclick = async () => {
+      const date = document.getElementById('tripDate').value || getTodayISO();
+      const spot = document.getElementById('spotInput').value.trim();
+      const subGenre = document.getElementById('subGenreInput').value.trim();
+
+      if (!spot) {
+        showToast('출조지(낚시 포인트)를 입력해 주세요.');
+        document.getElementById('spotInput').focus();
+        return;
+      }
+
+      const validCatches = formState.catches
+        .filter(c => c.species.trim() !== '')
+        .map(c => ({ ...c, species: c.species.trim(), rig: c.rig.trim() }));
+
+      const editId = document.getElementById('editingLogId').value;
+      const record = {
+        id: editId || 'log_' + Date.now(),
+        date,
+        startTime: formState.startTime,
+        endTime: formState.endTime,
+        genreMain: formState.genreMain,
+        subGenre,
+        spot,
+        tide: formState.tide,
+        current: formState.current,
+        weather: formState.weather,
+        wind: formState.wind,
+        temp: formState.temp,
+        wave: formState.wave,
+        isSkunk: formState.isSkunk || validCatches.length === 0,
+        catches: formState.isSkunk ? [] : validCatches,
+        rig: document.getElementById('rigInput').value.trim(),
+        memo: document.getElementById('memoInput').value.trim(),
+        fieldPhotos: [...formState.fieldPhotos],
+        updatedAt: new Date().toISOString()
+      };
+
+      await dbPutLog(record);
+      allLogs = await dbGetAllLogs();
+      showToast(editId ? '출조 기록이 수정되었습니다!' : '출조 기록이 저장되었습니다!');
+      resetRecordForm();
+      switchTab('logs');
+    };
+
+    function resetRecordForm() {
+      document.getElementById('editingLogId').value = '';
+      document.getElementById('tripDate').value = getTodayISO();
+      document.getElementById('subGenreInput').value = '';
+      document.getElementById('spotInput').value = '';
+      document.getElementById('rigInput').value = '';
+      document.getElementById('memoInput').value = '';
+      document.getElementById('btnSaveRecord').textContent = '출조 기록 저장하기';
+
+      formState.startTime = '';
+      formState.endTime = '';
+      formState.genreMain = '워킹 루어·지깅';
+      formState.tide = '';
+      formState.current = '';
+      formState.weather = '';
+      formState.wind = '';
+      formState.temp = '';
+      formState.wave = '';
+      formState.isSkunk = false;
+      formState.catches = [];
+      formState.fieldPhotos = [];
+
+      document.querySelectorAll('#genreMainGrid .chip-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.genre === '워킹 루어·지깅');
+      });
+
+      syncTimeDisplays();
+      syncSeaDisplays();
+      syncSkunkUI();
+      renderCatchList();
+      renderFieldPhotoStrip();
+      renderSubGenreSuggestions();
+      renderSpotSuggestions();
+    }
+
+    document.getElementById('btnResetForm').onclick = () => {
+      resetRecordForm();
+      switchTab('record');
+      showToast('입력란이 초기화되었습니다.');
+    };
+
+    /* =====================================================================
+       11. 홈 / 조과일지 / 통계 / 상세 보기 / 사진 뷰어 / 관리 렌더링
+    ===================================================================== */
+    const detailPhotoGroups = {};
+    let lightboxPhotos = [];
+    let lightboxIndex = 0;
+
+    function openPhotoLightboxByGroup(groupKey, startIndex = 0) {
+      const photos = detailPhotoGroups[groupKey] || [];
+      if (!photos.length) return;
+      lightboxPhotos = photos;
+      lightboxIndex = Math.max(0, Math.min(startIndex, photos.length - 1));
+      document.getElementById('lightboxImg').classList.remove('zoomed');
+      renderLightbox();
+      document.getElementById('photoLightbox').classList.add('open');
+    }
+
+    function renderLightbox() {
+      const imgEl = document.getElementById('lightboxImg');
+      imgEl.classList.remove('zoomed');
+      imgEl.src = lightboxPhotos[lightboxIndex] || '';
+      document.getElementById('lightboxCounter').textContent =
+        `${lightboxIndex + 1} / ${lightboxPhotos.length}`;
+      const showNav = lightboxPhotos.length > 1;
+      document.getElementById('lightboxPrev').style.display = showNav ? 'inline-flex' : 'none';
+      document.getElementById('lightboxNext').style.display = showNav ? 'inline-flex' : 'none';
+    }
+
+    function stepLightbox(delta) {
+      if (lightboxPhotos.length <= 1) return;
+      lightboxIndex = (lightboxIndex + delta + lightboxPhotos.length) % lightboxPhotos.length;
+      renderLightbox();
+    }
+
+    function toggleLightboxZoom() {
+      document.getElementById('lightboxImg').classList.toggle('zoomed');
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById('photoLightbox').classList.remove('open');
+      document.getElementById('lightboxImg').classList.remove('zoomed');
+    }
+
+    function handleLightboxBackdropClick(e) {
+      if (e.target.id === 'photoLightbox') {
+        closePhotoLightbox();
+      }
+    }
+
+    function formatKoreanDate(iso) {
+      if (!iso) return '';
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      const d = new Date(iso + 'T00:00:00');
+      return isNaN(d) ? iso : `${iso} (${days[d.getDay()]})`;
+    }
+
+    function buildLogCardHtml(log) {
+      const timeStr = (log.startTime || log.endTime) ? ` · ${log.startTime || '?'}~${log.endTime || '?'}` : '';
+      const catchText = log.isSkunk || !log.catches?.length
+        ? '조과 없음 (꽝)'
+        : log.catches.map(c => `${c.species} ${c.count}마리${c.maxSize ? '(' + c.maxSize + 'cm)' : ''}`).join(', ');
+      const seaParts = [log.tide, log.current, log.weather, log.temp ? log.temp + '°C' : ''].filter(Boolean);
+
+      return `
+        <div class="log-card" onclick="openLogDetail('${log.id}')">
+          <div class="log-card-head">
+            <span class="log-date">${formatKoreanDate(log.date)}${timeStr}</span>
+            <span class="log-badge">${log.genreMain}${log.subGenre ? ' · ' + log.subGenre : ''}</span>
+          </div>
+          <div class="log-spot">${escapeHtml(log.spot)}</div>
+          <div class="log-summary">
+            <div style="color:var(--text-main); font-weight:600;">🐟 ${escapeHtml(catchText)}</div>
+            ${seaParts.length ? `<div style="margin-top:3px;">🌊 ${seaParts.join(' · ')}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomeView() {
+      document.getElementById('homeTotalTrips').textContent = allLogs.length;
+      let totalCatch = 0;
+      let maxSize = 0;
+      allLogs.forEach(l => {
+        (l.catches || []).forEach(c => {
+          totalCatch += Number(c.count) || 0;
+          const sz = parseFloat(c.maxSize);
+          if (!isNaN(sz) && sz > maxSize) maxSize = sz;
+        });
+      });
+      document.getElementById('homeTotalCatch').textContent = totalCatch;
+      document.getElementById('homeMaxSize').textContent = maxSize > 0 ? maxSize : '-';
+
+      const recentBox = document.getElementById('homeRecentList');
+      recentBox.innerHTML = allLogs.length
+        ? allLogs.slice(0, 5).map(buildLogCardHtml).join('')
+        : '<div class="skunk-banner" style="border-color:var(--border); background:var(--bg-card); color:var(--text-sub);">아직 저장된 출조 기록이 없습니다.</div>';
+    }
+
+    function renderLogsView() {
+      const counts = {};
+      allLogs.forEach(l => {
+        const key = (l.subGenre || '').trim() || '미지정';
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      const statsBar = document.getElementById('subGenreStatsBar');
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      statsBar.innerHTML = entries.length
+        ? entries.map(([k, v]) => `<span class="suggest-pill" onclick="filterLogsByText('${k === '미지정' ? '' : k.replace(/'/g, "\\'")}')">${escapeHtml(k)} <b>${v}회</b></span>`).join('')
+        : '<span style="font-size:12px; color:var(--text-muted);">기록이 쌓이면 자동으로 통계가 표시됩니다.</span>';
+
+      const q = document.getElementById('logSearchInput').value.trim().toLowerCase();
+      const filtered = allLogs.filter(l => {
+        if (!q) return true;
+        const blob = [
+          l.date, l.spot, l.genreMain, l.subGenre, l.rig, l.memo,
+          ...(l.catches || []).map(c => c.species + ' ' + c.rig)
+        ].join(' ').toLowerCase();
+        return blob.includes(q);
+      });
+
+      document.getElementById('allLogsList').innerHTML = filtered.length
+        ? filtered.map(buildLogCardHtml).join('')
+        : '<div class="skunk-banner" style="border-color:var(--border); background:var(--bg-card); color:var(--text-sub);">일치하는 출조 기록이 없습니다.</div>';
+    }
+
+    function filterLogsByText(text) {
+      document.getElementById('logSearchInput').value = text;
+      renderLogsView();
+    }
+
+    document.getElementById('logSearchInput').addEventListener('input', renderLogsView);
+
+    function openLogDetail(id) {
+      const log = allLogs.find(l => l.id === id);
+      if (!log) return;
+
+      Object.keys(detailPhotoGroups).forEach(k => delete detailPhotoGroups[k]);
+
+      const seaList = [
+        log.tide && `물때: ${log.tide}`,
+        log.current && `조류: ${log.current}`,
+        log.weather && `날씨: ${log.weather}`,
+        log.wind && `풍속: ${log.wind}m/s`,
+        log.temp && `수온: ${log.temp}°C`,
+        log.wave && `파고: ${log.wave}m`
+      ].filter(Boolean);
+
+      const catchesHtml = log.isSkunk || !log.catches?.length
+        ? '<p style="color:#ff9c9c;">조과 없음 (꽝)</p>'
+        : log.catches.map((c, cIdx) => {
+          const groupKey = `catch_${cIdx}`;
+          if ((c.photos || []).length) {
+            detailPhotoGroups[groupKey] = c.photos;
+          }
+          return `
+            <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+              <div style="font-weight:700; font-size:15px;">
+                ${escapeHtml(c.species)} · ${c.count}마리 ${c.maxSize ? `(최대 ${c.maxSize}cm)` : ''} ${c.released ? '[방생]' : ''}
+              </div>
+              ${c.rig ? `<div style="font-size:12.5px; color:#6ab8ff; margin-top:4px;">채비: ${escapeHtml(c.rig)}</div>` : ''}
+              ${(c.photos || []).length ? `
+                <div class="photo-strip" style="margin-top:8px;">
+                  ${c.photos.map((p, pIdx) => `<img src="${p}" style="width:74px; height:74px; object-fit:cover; border-radius:8px; cursor:pointer;" onclick="openPhotoLightboxByGroup('${groupKey}', ${pIdx})" />`).join('')}
+                </div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+      let fieldPhotosHtml = '';
+      if ((log.fieldPhotos || []).length) {
+        detailPhotoGroups['field'] = log.fieldPhotos;
+        fieldPhotosHtml = `
+          <div style="margin-top:10px;">
+            <div style="font-size:12px; color:var(--text-sub); margin-bottom:6px;">현장 사진</div>
+            <div class="photo-strip">
+              ${log.fieldPhotos.map((p, fIdx) => `<img src="${p}" style="width:84px; height:84px; object-fit:cover; border-radius:8px; cursor:pointer;" onclick="openPhotoLightboxByGroup('field', ${fIdx})" />`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('detailModalBody').innerHTML = `
+        <div class="sheet-title">
+          <span>${escapeHtml(log.spot)}</span>
+          <button type="button" class="btn-sm" onclick="closeModal('detailModal')">닫기</button>
+        </div>
+        <div style="font-size:13px; color:var(--text-sub); margin-bottom:10px;">
+          📅 ${formatKoreanDate(log.date)} ${log.startTime || log.endTime ? `(${log.startTime || '?'} ~ ${log.endTime || '?'})` : ''}<br/>
+          🎣 ${log.genreMain}${log.subGenre ? ` > ${escapeHtml(log.subGenre)}` : ''}
+        </div>
+        ${seaList.length ? `<div style="font-size:13px; background:var(--bg-input); padding:10px; border-radius:8px; margin-bottom:12px;">🌊 ${seaList.join(' / ')}</div>` : ''}
+        <div style="font-weight:700; margin-bottom:6px;">조과 내역</div>
+        ${catchesHtml}
+        ${log.rig ? `<div style="margin-top:10px; font-size:13px;"><b>기본 채비:</b> ${escapeHtml(log.rig)}</div>` : ''}
+        ${log.memo ? `<div style="margin-top:8px; font-size:13px; white-space:pre-line; background:var(--bg-input); padding:10px; border-radius:8px;">${escapeHtml(log.memo)}</div>` : ''}
+        ${fieldPhotosHtml}
+        <div class="row-2" style="margin-top:16px;">
+          <button type="button" class="full-btn" style="color:#ff8f8f;" onclick="deleteLogRecord('${log.id}')">삭제</button>
+          <button type="button" class="full-btn primary" onclick="editLogRecord('${log.id}')">수정하기</button>
+        </div>
+      `;
+      openModal('detailModal');
+    }
+
+    async function deleteLogRecord(id) {
+      if (!confirm('이 출조 기록을 삭제할까요?')) return;
+      await dbDeleteLog(id);
+      allLogs = await dbGetAllLogs();
+      closeModal('detailModal');
+      renderLogsView();
+      renderHomeView();
+      showToast('기록이 삭제되었습니다.');
+    }
+
+    function editLogRecord(id) {
+      const log = allLogs.find(l => l.id === id);
+      if (!log) return;
+      closeModal('detailModal');
+      switchTab('record');
+
+      document.getElementById('editingLogId').value = log.id;
+      document.getElementById('headerSubBanner').textContent = '출조 기록 수정';
+      document.getElementById('btnSaveRecord').textContent = '수정 내용 저장하기';
+
+      document.getElementById('tripDate').value = log.date;
+      formState.startTime = log.startTime || '';
+      formState.endTime = log.endTime || '';
+      formState.genreMain = log.genreMain || '워킹 루어·지깅';
+      document.querySelectorAll('#genreMainGrid .chip-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.genre === formState.genreMain);
+      });
+
+      document.getElementById('subGenreInput').value = log.subGenre || '';
+      document.getElementById('spotInput').value = log.spot || '';
+
+      formState.tide = log.tide || '';
+      formState.current = log.current || '';
+      formState.weather = log.weather || '';
+      formState.wind = log.wind || '';
+      formState.temp = log.temp || '';
+      formState.wave = log.wave || '';
+
+      formState.isSkunk = !!log.isSkunk;
+      formState.catches = JSON.parse(JSON.stringify(log.catches || []));
+      document.getElementById('rigInput').value = log.rig || '';
+      document.getElementById('memoInput').value = log.memo || '';
+      formState.fieldPhotos = [...(log.fieldPhotos || [])];
+
+      syncTimeDisplays();
+      syncSeaDisplays();
+      syncSkunkUI();
+      renderCatchList();
+      renderFieldPhotoStrip();
+      renderSubGenreSuggestions();
+      renderSpotSuggestions();
+    }
+
+    function renderManageView() {
+      document.getElementById('manageFavSpots').innerHTML = metaData.favSpots.length
+        ? metaData.favSpots.map((s, i) => `<span class="suggest-pill fav" onclick="removeFavMeta('favSpots', ${i})">★ ${escapeHtml(s)} ✕</span>`).join('')
+        : '<span style="font-size:12px; color:var(--text-muted);">등록된 즐겨찾기 포인트가 없습니다.</span>';
+
+      document.getElementById('manageFavSubGenres').innerHTML = metaData.favSubGenres.length
+        ? metaData.favSubGenres.map((s, i) => `<span class="suggest-pill fav" onclick="removeFavMeta('favSubGenres', ${i})">★ ${escapeHtml(s)} ✕</span>`).join('')
+        : '<span style="font-size:12px; color:var(--text-muted);">등록된 즐겨찾기 낚시 종류가 없습니다.</span>';
+
+      document.getElementById('manageRigPresets').innerHTML = metaData.rigPresets.length
+        ? metaData.rigPresets.map((r, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-input); padding:9px 11px; border-radius:8px; margin-bottom:6px; font-size:13px;">
+            <span>${escapeHtml(r)}</span>
+            <button type="button" class="card-del-btn" style="font-size:14px;" onclick="removeFavMeta('rigPresets', ${i})">✕</button>
+          </div>
+        `).join('')
+        : '<span style="font-size:12px; color:var(--text-muted);">저장된 채비 프리셋이 없습니다.</span>';
+    }
+
+    function removeFavMeta(key, idx) {
+      metaData[key].splice(idx, 1);
+      saveMeta();
+      renderManageView();
+      renderSubGenreSuggestions();
+      renderSpotSuggestions();
+    }
+
+    /* =====================================================================
+       12. 원클릭 JSON 백업 / 복원 / CSV 내보내기
+    ===================================================================== */
+    document.getElementById('btnExportJson').onclick = () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        metaData,
+        logs: allLogs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `출조일기_백업_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일이 다운로드되었습니다.');
+    };
+
+    document.getElementById('btnImportJson').onclick = () => {
+      document.getElementById('importJsonFileInput').click();
+    };
+
+    document.getElementById('importJsonFileInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.metaData) {
+            metaData = { ...metaData, ...parsed.metaData };
+            saveMeta();
+          }
+          if (Array.isArray(parsed.logs)) {
+            for (const item of parsed.logs) {
+              if (item.id) await dbPutLog(item);
+            }
+          }
+          allLogs = await dbGetAllLogs();
+          renderSubGenreSuggestions();
+          renderSpotSuggestions();
+          renderManageView();
+          showToast(`총 ${parsed.logs?.length || 0}건의 기록을 복원했습니다!`);
+        } catch (err) {
+          showToast('올바른 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    document.getElementById('btnExportCsv').onclick = () => {
+      const headers = ['날짜', '시작시간', '종료시간', '장르대분류', '세부낚시종류', '출조지', '물때', '조류', '날씨', '풍속(m/s)', '수온(°C)', '파고(m)', '조과내역', '기본채비', '메모'];
+      const rows = allLogs.map(l => {
+        const catchSummary = l.isSkunk || !l.catches?.length
+          ? '꽝'
+          : l.catches.map(c => `${c.species} ${c.count}마리${c.maxSize ? '(' + c.maxSize + 'cm)' : ''}${c.rig ? '[' + c.rig + ']' : ''}`).join(' / ');
+        return [
+          l.date, l.startTime, l.endTime, l.genreMain, l.subGenre, l.spot,
+          l.tide, l.current, l.weather, l.wind, l.temp, l.wave,
+          catchSummary, l.rig, l.memo
+        ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `출조일기_엑셀용_${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일이 다운로드되었습니다.');
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =====================================================================
+       13. 앱 초기화
+    ===================================================================== */
+    (async function init() {
+      loadMeta();
+      await openDB();
+      allLogs = await dbGetAllLogs();
+      resetRecordForm();
+    })();
+  </script>
+</body>
+</html>
