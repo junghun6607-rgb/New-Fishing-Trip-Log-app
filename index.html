@@ -1031,7 +1031,7 @@
     <div class="header-top">
       <div class="app-title">🎣 출조일기</div>
       <div class="header-actions">
-        <button type="button" class="icon-btn" id="btnOpenMapQuick" title="포인트 지도 확인">🧭</button>
+        <button type="button" class="icon-btn" id="btnOpenMapQuick" title="네이버 지도에서 위치 확인">🧭</button>
         <button type="button" class="icon-btn" id="btnResetForm" title="입력 초기화">↺</button>
       </div>
     </div>
@@ -1127,12 +1127,12 @@
         <div style="margin-top: 12px;">
           <div class="field-label">
             <span>출조지 (낚시 포인트)</span>
-            <span style="font-size:11px; color:var(--text-muted);">직접 입력 / 즐겨찾기 / 지도</span>
+            <span style="font-size:11px; color:var(--text-muted);">직접 입력 / 즐겨찾기 / 네이버 지도</span>
           </div>
           <div class="input-with-actions">
             <input type="text" id="spotInput" class="input-box" placeholder="포인트 이름 입력 (예: 영흥도 농어바위)" autocomplete="off" />
             <button type="button" class="inline-action-btn" id="btnFavSpot" title="포인트 즐겨찾기">★</button>
-            <button type="button" class="inline-action-btn" id="btnSpotMap" title="지도에서 위치 확인">📍지도</button>
+            <button type="button" class="inline-action-btn" id="btnSpotMap" title="네이버 지도에서 포인트 찍기">📍지도</button>
           </div>
           <div class="suggest-bar" id="spotSuggestBar"></div>
         </div>
@@ -1220,6 +1220,7 @@
         <div class="field-label">기본 채비 정보</div>
         <div class="input-with-actions" style="margin-bottom: 10px;">
           <input type="text" id="rigInput" class="input-box" placeholder="예: 9ft MH 로드 / PE 1.5호 / 쇼크리더 30lb" />
+          <button type="button" class="inline-action-btn" id="btnFavRig" title="채비 즐겨찾기">★</button>
           <button type="button" class="inline-action-btn" id="btnSaveRigPreset" title="현재 채비를 프리셋으로 저장">저장</button>
         </div>
 
@@ -1274,6 +1275,11 @@
       <div class="manage-card">
         <h3>🎣 즐겨찾기 낚시 종류 관리</h3>
         <div class="suggest-bar" id="manageFavSubGenres"></div>
+      </div>
+
+      <div class="manage-card">
+        <h3>⭐ 즐겨찾기 채비 관리</h3>
+        <div class="suggest-bar" id="manageFavRigs"></div>
       </div>
 
       <div class="manage-card">
@@ -1365,14 +1371,21 @@
     </div>
   </div>
 
-  <!-- 4. 지도 연동 선택 모달 -->
-  <div class="modal-backdrop" id="mapModal" onclick="if(event.target===this) closeModal('mapModal')">
+  <!-- 4. 네이버 지도 포인트 등록 / 확인 모달 -->
+  <div class="modal-backdrop center" id="mapConfirmModal" onclick="if(event.target===this) closeModal('mapConfirmModal')">
     <div class="sheet-panel">
       <div class="sheet-title">
-        <span id="mapModalTitle">지도에서 위치 확인</span>
-        <button type="button" class="btn-sm" onclick="closeModal('mapModal')">닫기</button>
+        <span id="mapConfirmTitle">네이버 지도 포인트 등록</span>
+        <button type="button" class="btn-sm" onclick="closeModal('mapConfirmModal')">닫기</button>
       </div>
-      <div class="vertical-option-list" id="mapModalOptions"></div>
+      <p id="mapConfirmDesc" style="font-size:13px; color:var(--text-sub); margin:0 0 12px; line-height:1.45;">
+        네이버 지도에서 찍은 포인트 이름이나 위치를 확인한 뒤 아래에 입력하고 등록 완료를 누르세요.
+      </p>
+      <input type="text" id="mapConfirmSpotInput" class="input-box" placeholder="예: 25.4.21(무) 뼈삼광어쭈꾸미,마검포선탐사" style="margin-bottom:12px;" />
+      <div class="row-2">
+        <button type="button" class="full-btn" onclick="launchNaverMap(document.getElementById('mapConfirmSpotInput').value.trim())">네이버 지도 다시 열기</button>
+        <button type="button" class="full-btn primary" id="btnConfirmMapSpot">등록 완료</button>
+      </div>
     </div>
   </div>
 
@@ -1440,18 +1453,21 @@
     })();
 
     /* =====================================================================
-       1. IndexedDB + LocalStorage 하이브리드 저장소
+       1. IndexedDB + LocalStorage 하이브리드 저장소 & 임시 저장 복구
     ===================================================================== */
     const DB_NAME = 'ChuljoDiaryDB';
     const DB_VERSION = 1;
     const STORE_LOGS = 'logs';
     const META_KEY = 'chuljo_meta_v1';
+    const DRAFT_KEY = 'chuljo_draft_v1';
+    const MAP_PENDING_KEY = 'chuljo_map_pending_v1';
 
     let dbInstance = null;
     let allLogs = [];
     let metaData = {
       favSpots: ['영흥도 농어바위', '소무의도'],
       favSubGenres: ['서프루어', '쇼어지깅', '갑오징어'],
+      favRigs: [],
       favSpecies: ['삼치', '광어', '우럭', '농어', '갑오징어', '무늬오징어'],
       rigPresets: [
         '9ft MH 로드 / PE 1.5호 / 메탈지그 30g',
@@ -1465,6 +1481,9 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           metaData = { ...metaData, ...parsed };
+        }
+        if (!Array.isArray(metaData.favRigs)) {
+          metaData.favRigs = [];
         }
       } catch (e) {}
     }
@@ -1523,7 +1542,7 @@
     }
 
     /* =====================================================================
-       2. 현재 작성 중인 폼 상태
+       2. 현재 작성 중인 폼 상태 & 임시 저장(Draft)
     ===================================================================== */
     const formState = {
       startTime: '',
@@ -1539,6 +1558,104 @@
       catches: [],
       fieldPhotos: []
     };
+
+    function saveDraft() {
+      try {
+        const draft = {
+          editingLogId: document.getElementById('editingLogId').value || '',
+          date: document.getElementById('tripDate').value || getTodayISO(),
+          startTime: formState.startTime,
+          endTime: formState.endTime,
+          genreMain: formState.genreMain,
+          subGenre: document.getElementById('subGenreInput').value || '',
+          spot: document.getElementById('spotInput').value || '',
+          tide: formState.tide,
+          current: formState.current,
+          weather: formState.weather,
+          wind: formState.wind,
+          temp: formState.temp,
+          wave: formState.wave,
+          isSkunk: formState.isSkunk,
+          catches: formState.catches,
+          rig: document.getElementById('rigInput').value || '',
+          memo: document.getElementById('memoInput').value || '',
+          fieldPhotos: formState.fieldPhotos
+        };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } catch (e) {
+        try {
+          const lightDraft = {
+            editingLogId: document.getElementById('editingLogId').value || '',
+            date: document.getElementById('tripDate').value || getTodayISO(),
+            startTime: formState.startTime,
+            endTime: formState.endTime,
+            genreMain: formState.genreMain,
+            subGenre: document.getElementById('subGenreInput').value || '',
+            spot: document.getElementById('spotInput').value || '',
+            tide: formState.tide,
+            current: formState.current,
+            weather: formState.weather,
+            wind: formState.wind,
+            temp: formState.temp,
+            wave: formState.wave,
+            isSkunk: formState.isSkunk,
+            catches: formState.catches.map(c => ({ ...c, photos: [] })),
+            rig: document.getElementById('rigInput').value || '',
+            memo: document.getElementById('memoInput').value || '',
+            fieldPhotos: []
+          };
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(lightDraft));
+        } catch (err) {}
+      }
+    }
+
+    function restoreDraftIfExists() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+
+        document.getElementById('editingLogId').value = d.editingLogId || '';
+        document.getElementById('tripDate').value = d.date || getTodayISO();
+        document.getElementById('subGenreInput').value = d.subGenre || '';
+        document.getElementById('spotInput').value = d.spot || '';
+        document.getElementById('rigInput').value = d.rig || '';
+        document.getElementById('memoInput').value = d.memo || '';
+
+        formState.startTime = d.startTime || '';
+        formState.endTime = d.endTime || '';
+        formState.genreMain = d.genreMain || '워킹 루어·지깅';
+        formState.tide = d.tide || '';
+        formState.current = d.current || '';
+        formState.weather = d.weather || '';
+        formState.wind = d.wind || '';
+        formState.temp = d.temp || '';
+        formState.wave = d.wave || '';
+        formState.isSkunk = !!d.isSkunk;
+        formState.catches = Array.isArray(d.catches) ? d.catches : [];
+        formState.fieldPhotos = Array.isArray(d.fieldPhotos) ? d.fieldPhotos : [];
+
+        document.querySelectorAll('#genreMainGrid .chip-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.genre === formState.genreMain);
+        });
+
+        syncTimeDisplays();
+        syncSeaDisplays();
+        syncSkunkUI();
+        renderCatchList();
+        renderFieldPhotoStrip();
+        renderSubGenreSuggestions();
+        renderSpotSuggestions();
+        updateFavRigButton();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function clearDraft() {
+      localStorage.removeItem(DRAFT_KEY);
+    }
 
     function getTodayISO() {
       const d = new Date();
@@ -1707,6 +1824,7 @@
         formState.endTime = formatted;
       }
       syncTimeDisplays();
+      saveDraft();
       closeModal('clockModal');
     };
 
@@ -1714,6 +1832,7 @@
       if (clockTarget === 'start') formState.startTime = '';
       else formState.endTime = '';
       syncTimeDisplays();
+      saveDraft();
       closeModal('clockModal');
     };
 
@@ -1757,13 +1876,14 @@
     }
 
     /* =====================================================================
-       5. 1단계: 장르, 소분류 추천/즐겨찾기, 출조지 추천/즐겨찾기/지도
+       5. 1단계: 장르, 소분류, 출조지 & 네이버 지도 단독 연동
     ===================================================================== */
     document.querySelectorAll('#genreMainGrid .chip-btn').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('#genreMainGrid .chip-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         formState.genreMain = btn.dataset.genre;
+        saveDraft();
       };
     });
 
@@ -1795,9 +1915,13 @@
     function selectSubGenre(val) {
       document.getElementById('subGenreInput').value = val;
       updateFavStarButtons();
+      saveDraft();
     }
 
-    document.getElementById('subGenreInput').addEventListener('input', renderSubGenreSuggestions);
+    document.getElementById('subGenreInput').addEventListener('input', () => {
+      renderSubGenreSuggestions();
+      saveDraft();
+    });
 
     document.getElementById('btnFavSubGenre').onclick = () => {
       const val = document.getElementById('subGenreInput').value.trim();
@@ -1842,9 +1966,13 @@
     function selectSpot(val) {
       document.getElementById('spotInput').value = val;
       updateFavStarButtons();
+      saveDraft();
     }
 
-    document.getElementById('spotInput').addEventListener('input', renderSpotSuggestions);
+    document.getElementById('spotInput').addEventListener('input', () => {
+      renderSpotSuggestions();
+      saveDraft();
+    });
 
     document.getElementById('btnFavSpot').onclick = () => {
       const val = document.getElementById('spotInput').value.trim();
@@ -1867,28 +1995,110 @@
 
       const spotVal = document.getElementById('spotInput').value.trim();
       document.getElementById('btnFavSpot').classList.toggle('star-active', metaData.favSpots.includes(spotVal));
+
+      updateFavRigButton();
     }
 
-    function openSpotMapPicker() {
-      const spot = document.getElementById('spotInput').value.trim();
-      const q = encodeURIComponent(spot || '바다낚시 포인트');
-      document.getElementById('mapModalTitle').textContent = spot ? `📍 '${spot}' 지도 확인` : '📍 지도 앱 열기';
-      document.getElementById('mapModalOptions').innerHTML = `
-        <a class="vertical-option" style="text-decoration:none;" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">
-          <span>🟢 네이버 지도에서 열기</span><span>↗</span>
-        </a>
-        <a class="vertical-option" style="text-decoration:none;" href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">
-          <span>🟡 카카오맵에서 열기</span><span>↗</span>
-        </a>
-        <a class="vertical-option" style="text-decoration:none;" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">
-          <span>🔵 구글 지도에서 열기</span><span>↗</span>
-        </a>
-      `;
-      openModal('mapModal');
+    function updateFavRigButton() {
+      const rigVal = document.getElementById('rigInput').value.trim();
+      document.getElementById('btnFavRig').classList.toggle('star-active', !!rigVal && metaData.favRigs.includes(rigVal));
     }
 
-    document.getElementById('btnSpotMap').onclick = openSpotMapPicker;
-    document.getElementById('btnOpenMapQuick').onclick = openSpotMapPicker;
+    // 네이버 지도 단독 실행
+    function launchNaverMap(queryText) {
+      const rawQuery = (queryText || '').trim() || '바다낚시 포인트';
+      const encoded = encodeURIComponent(rawQuery);
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const webUrl = `https://map.naver.com/p/search/${encoded}`;
+      const appUrl = `nmap://search?query=${encoded}&appname=chuljo.diary.app`;
+
+      if (isMobile) {
+        const startTime = Date.now();
+        window.location.href = appUrl;
+        setTimeout(() => {
+          if (Date.now() - startTime < 1600 && !document.hidden) {
+            window.open(webUrl, '_blank', 'noopener');
+          }
+        }, 1000);
+      } else {
+        window.open(webUrl, '_blank', 'noopener');
+      }
+    }
+
+    // 기록하기 탭 [📍지도] 클릭 -> 임시저장 + 네이버 지도 연결 + 복귀 시 포인트 등록 완료
+    function handleRecordMapClick() {
+      saveDraft();
+      const currentSpot = document.getElementById('spotInput').value.trim();
+      localStorage.setItem(MAP_PENDING_KEY, JSON.stringify({
+        mode: 'record',
+        initialSpot: currentSpot
+      }));
+      launchNaverMap(currentSpot);
+      setTimeout(() => openMapConfirmModal(currentSpot), 500);
+    }
+
+    function openMapConfirmModal(initialSpot = '') {
+      document.getElementById('mapConfirmTitle').textContent = '네이버 지도 포인트 등록';
+      document.getElementById('mapConfirmDesc').textContent =
+        '네이버 지도에서 포인트를 찍으셨다면 포인트 이름을 확인·입력한 뒤 [등록 완료]를 누르세요.';
+      document.getElementById('mapConfirmSpotInput').value = initialSpot;
+      openModal('mapConfirmModal');
+    }
+
+    document.getElementById('btnConfirmMapSpot').onclick = () => {
+      const finalSpot = document.getElementById('mapConfirmSpotInput').value.trim();
+      if (!finalSpot) {
+        showToast('등록할 포인트 이름을 입력해 주세요.');
+        return;
+      }
+      localStorage.removeItem(MAP_PENDING_KEY);
+      document.getElementById('spotInput').value = finalSpot;
+      updateFavStarButtons();
+      renderSpotSuggestions();
+      saveDraft();
+      closeModal('mapConfirmModal');
+      showToast(`'${finalSpot}' 포인트 등록 완료!`);
+    };
+
+    // 조과일지 상세 보기에서 [📍지도] 클릭 -> 네이버 지도 연결 + 복귀 시 시각적 확인 완료
+    function handleDetailMapClick(spotName) {
+      localStorage.setItem(MAP_PENDING_KEY, JSON.stringify({
+        mode: 'detail_checked',
+        spot: spotName
+      }));
+      launchNaverMap(spotName);
+    }
+
+    window.addEventListener('pageshow', checkPendingMapReturn);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkPendingMapReturn();
+    });
+
+    function checkPendingMapReturn() {
+      try {
+        const raw = localStorage.getItem(MAP_PENDING_KEY);
+        if (!raw) return;
+        const pending = JSON.parse(raw);
+        if (pending.mode === 'record') {
+          const latestSpot = document.getElementById('spotInput').value.trim() || pending.initialSpot || '';
+          openMapConfirmModal(latestSpot);
+        } else if (pending.mode === 'detail_checked') {
+          localStorage.removeItem(MAP_PENDING_KEY);
+          const badge = document.getElementById('detailMapCheckedBadge');
+          if (badge) {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            badge.textContent = `✓ 네이버 지도 시각적 확인 완료 (${hh}:${mm})`;
+            badge.style.display = 'inline-block';
+          }
+          showToast(`'${pending.spot || '출조지'}' 지도 확인 완료`);
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('btnSpotMap').onclick = handleRecordMapClick;
+    document.getElementById('btnOpenMapQuick').onclick = handleRecordMapClick;
 
     /* =====================================================================
        6. 2단계: 물때 & 해황 (선택한 값만 깔끔하게 표시)
@@ -1899,8 +2109,8 @@
       box.innerHTML = options.map(opt => {
         const isSel = opt === currentVal;
         return `
-          <button type="button" class="vertical-option ${isSel ? 'selected' : ''}" data-val="${opt}">
-            <span>${opt || '공란 (선택 해제)'}</span>
+          <button type="button" class="vertical-option ${isSel ? 'selected' : ''}" data-val="${escapeHtml(opt)}">
+            <span>${escapeHtml(opt) || '공란 (선택 해제)'}</span>
             <span>${isSel ? '✓' : ''}</span>
           </button>
         `;
@@ -1909,6 +2119,7 @@
       box.querySelectorAll('.vertical-option').forEach(btn => {
         btn.onclick = () => {
           onSelect(btn.dataset.val);
+          saveDraft();
           closeModal('listModal');
         };
       });
@@ -1956,12 +2167,14 @@
       const val = document.getElementById('numericModalInput').value.trim();
       formState[numericTarget] = val;
       syncSeaDisplays();
+      saveDraft();
       closeModal('numericModal');
     };
 
     document.getElementById('btnNumericClear').onclick = () => {
       formState[numericTarget] = '';
       syncSeaDisplays();
+      saveDraft();
       closeModal('numericModal');
     };
 
@@ -2035,6 +2248,7 @@
         photos: Array.isArray(initial.photos) ? [...initial.photos] : []
       });
       renderCatchList();
+      saveDraft();
     }
 
     document.getElementById('btnAddSpecies').onclick = () => addCatchCard();
@@ -2046,6 +2260,7 @@
         renderCatchList();
       }
       syncSkunkUI();
+      saveDraft();
     };
 
     function syncSkunkUI() {
@@ -2065,7 +2280,7 @@
           <div class="catch-card-top">
             <input type="text" class="catch-species-input" placeholder="어종 입력 (예: 삼치, 우럭)"
               value="${escapeHtml(item.species)}"
-              oninput="formState.catches[${idx}].species = this.value" />
+              oninput="formState.catches[${idx}].species = this.value; saveDraft();" />
             <button type="button" class="card-del-btn" onclick="removeCatchCard(${idx})">✕</button>
           </div>
 
@@ -2085,14 +2300,14 @@
               <span>최대 크기</span>
               <input type="number" step="0.5" inputmode="decimal" placeholder="공란"
                 value="${escapeHtml(item.maxSize)}"
-                oninput="formState.catches[${idx}].maxSize = this.value" />
+                oninput="formState.catches[${idx}].maxSize = this.value; saveDraft();" />
               <span>cm</span>
             </div>
           </div>
 
           <input type="text" class="catch-rig-input" placeholder="이 어종 히트 채비/루어 (예: 메탈지그 30g 블루실버)"
             value="${escapeHtml(item.rig)}"
-            oninput="formState.catches[${idx}].rig = this.value" />
+            oninput="formState.catches[${idx}].rig = this.value; saveDraft();" />
 
           <div class="catch-bottom-row">
             <div class="photo-strip">
@@ -2112,7 +2327,7 @@
             </div>
 
             <label class="release-check">
-              <input type="checkbox" ${item.released ? 'checked' : ''} onchange="formState.catches[${idx}].released = this.checked" />
+              <input type="checkbox" ${item.released ? 'checked' : ''} onchange="formState.catches[${idx}].released = this.checked; saveDraft();" />
               <span>방생</span>
             </label>
           </div>
@@ -2123,17 +2338,20 @@
     function setCatchSpecies(idx, sp) {
       formState.catches[idx].species = sp;
       renderCatchList();
+      saveDraft();
     }
 
     function changeCatchCount(idx, delta) {
       const next = Math.max(1, (formState.catches[idx].count || 1) + delta);
       formState.catches[idx].count = next;
       renderCatchList();
+      saveDraft();
     }
 
     function removeCatchCard(idx) {
       formState.catches.splice(idx, 1);
       renderCatchList();
+      saveDraft();
     }
 
     async function handleCatchPhotoUpload(idx, files) {
@@ -2145,16 +2363,40 @@
         item.photos.push(dataUrl);
       }
       renderCatchList();
+      saveDraft();
     }
 
     function removeCatchPhoto(idx, pIdx) {
       formState.catches[idx].photos.splice(pIdx, 1);
       renderCatchList();
+      saveDraft();
     }
 
     /* =====================================================================
-       9. 4단계: 채비 & 메모 & 현장 사진(최대 6장)
+       9. 4단계: 채비 즐겨찾기(★) · 무제한 프리셋 불러오기 · 메모 · 현장 사진(최대 6장)
     ===================================================================== */
+    document.getElementById('rigInput').addEventListener('input', () => {
+      updateFavRigButton();
+      saveDraft();
+    });
+    document.getElementById('memoInput').addEventListener('input', saveDraft);
+    document.getElementById('tripDate').addEventListener('change', saveDraft);
+
+    document.getElementById('btnFavRig').onclick = () => {
+      const val = document.getElementById('rigInput').value.trim();
+      if (!val) return showToast('먼저 기본 채비 정보를 입력하세요.');
+      const idx = metaData.favRigs.indexOf(val);
+      if (idx >= 0) {
+        metaData.favRigs.splice(idx, 1);
+        showToast(`'${val}' 채비 즐겨찾기 해제됨`);
+      } else {
+        metaData.favRigs.unshift(val);
+        showToast(`'${val}' 채비 즐겨찾기 등록!`);
+      }
+      saveMeta();
+      updateFavRigButton();
+    };
+
     document.getElementById('btnSaveRigPreset').onclick = () => {
       const val = document.getElementById('rigInput').value.trim();
       if (!val) return showToast('저장할 채비 내용을 먼저 입력하세요.');
@@ -2168,10 +2410,53 @@
     };
 
     document.getElementById('btnOpenRigPreset').onclick = () => {
-      if (!metaData.rigPresets.length) return showToast('저장된 채비 프리셋이 없습니다.');
-      openVerticalSelectModal('채비 프리셋 불러오기', metaData.rigPresets, document.getElementById('rigInput').value, (val) => {
-        document.getElementById('rigInput').value = val;
+      const currentVal = document.getElementById('rigInput').value.trim();
+      const mergedList = [];
+      const seen = new Set();
+
+      // 개수 제한 없이 즐겨찾기 채비 및 저장된 채비 프리셋 전체 표시
+      (metaData.favRigs || []).forEach(rig => {
+        const clean = (rig || '').trim();
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          mergedList.push({ text: clean, isFav: true });
+        }
       });
+
+      (metaData.rigPresets || []).forEach(rig => {
+        const clean = (rig || '').trim();
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          mergedList.push({ text: clean, isFav: false });
+        }
+      });
+
+      if (!mergedList.length) {
+        return showToast('저장되거나 즐겨찾기한 채비가 없습니다.');
+      }
+
+      document.getElementById('listModalTitle').textContent = `채비 프리셋 불러오기 (${mergedList.length}개)`;
+      const box = document.getElementById('listModalOptions');
+      box.innerHTML = mergedList.map(item => {
+        const isSel = item.text === currentVal;
+        return `
+          <button type="button" class="vertical-option ${isSel ? 'selected' : ''}" data-val="${escapeHtml(item.text)}">
+            <span>${item.isFav ? '★ ' : ''}${escapeHtml(item.text)}</span>
+            <span>${isSel ? '✓' : ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      box.querySelectorAll('.vertical-option').forEach(btn => {
+        btn.onclick = () => {
+          document.getElementById('rigInput').value = btn.dataset.val;
+          updateFavRigButton();
+          saveDraft();
+          closeModal('listModal');
+          showToast('채비를 불러왔습니다.');
+        };
+      });
+      openModal('listModal');
     };
 
     function renderFieldPhotoStrip() {
@@ -2199,11 +2484,13 @@
       }
       e.target.value = '';
       renderFieldPhotoStrip();
+      saveDraft();
     };
 
     function removeFieldPhoto(idx) {
       formState.fieldPhotos.splice(idx, 1);
       renderFieldPhotoStrip();
+      saveDraft();
     }
 
     /* =====================================================================
@@ -2249,12 +2536,14 @@
 
       await dbPutLog(record);
       allLogs = await dbGetAllLogs();
+      clearDraft();
       showToast(editId ? '출조 기록이 수정되었습니다!' : '출조 기록이 저장되었습니다!');
       resetRecordForm();
       switchTab('logs');
     };
 
     function resetRecordForm() {
+      clearDraft();
       document.getElementById('editingLogId').value = '';
       document.getElementById('tripDate').value = getTodayISO();
       document.getElementById('subGenreInput').value = '';
@@ -2287,6 +2576,7 @@
       renderFieldPhotoStrip();
       renderSubGenreSuggestions();
       renderSpotSuggestions();
+      updateFavRigButton();
     }
 
     document.getElementById('btnResetForm').onclick = () => {
@@ -2476,11 +2766,17 @@
         `;
       }
 
+      const escapedSpotJs = (log.spot || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
       document.getElementById('detailModalBody').innerHTML = `
         <div class="sheet-title">
-          <span>${escapeHtml(log.spot)}</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>${escapeHtml(log.spot)}</span>
+            <button type="button" class="btn-sm primary-outline" onclick="handleDetailMapClick('${escapedSpotJs}')">📍지도</button>
+          </div>
           <button type="button" class="btn-sm" onclick="closeModal('detailModal')">닫기</button>
         </div>
+        <div id="detailMapCheckedBadge" style="display:none; font-size:12px; color:#5eead4; background:rgba(43,182,115,0.14); border:1px solid rgba(43,182,115,0.35); padding:6px 10px; border-radius:8px; margin-bottom:10px;"></div>
         <div style="font-size:13px; color:var(--text-sub); margin-bottom:10px;">
           📅 ${formatKoreanDate(log.date)} ${log.startTime || log.endTime ? `(${log.startTime || '?'} ~ ${log.endTime || '?'})` : ''}<br/>
           🎣 ${log.genreMain}${log.subGenre ? ` > ${escapeHtml(log.subGenre)}` : ''}
@@ -2550,6 +2846,8 @@
       renderFieldPhotoStrip();
       renderSubGenreSuggestions();
       renderSpotSuggestions();
+      updateFavRigButton();
+      saveDraft();
     }
 
     function renderManageView() {
@@ -2560,6 +2858,10 @@
       document.getElementById('manageFavSubGenres').innerHTML = metaData.favSubGenres.length
         ? metaData.favSubGenres.map((s, i) => `<span class="suggest-pill fav" onclick="removeFavMeta('favSubGenres', ${i})">★ ${escapeHtml(s)} ✕</span>`).join('')
         : '<span style="font-size:12px; color:var(--text-muted);">등록된 즐겨찾기 낚시 종류가 없습니다.</span>';
+
+      document.getElementById('manageFavRigs').innerHTML = (metaData.favRigs || []).length
+        ? metaData.favRigs.map((r, i) => `<span class="suggest-pill fav" onclick="removeFavMeta('favRigs', ${i})">★ ${escapeHtml(r)} ✕</span>`).join('')
+        : '<span style="font-size:12px; color:var(--text-muted);">등록된 즐겨찾기 채비가 없습니다.</span>';
 
       document.getElementById('manageRigPresets').innerHTML = metaData.rigPresets.length
         ? metaData.rigPresets.map((r, i) => `
@@ -2577,6 +2879,7 @@
       renderManageView();
       renderSubGenreSuggestions();
       renderSpotSuggestions();
+      updateFavRigButton();
     }
 
     /* =====================================================================
@@ -2611,6 +2914,7 @@
           const parsed = JSON.parse(ev.target.result);
           if (parsed.metaData) {
             metaData = { ...metaData, ...parsed.metaData };
+            if (!Array.isArray(metaData.favRigs)) metaData.favRigs = [];
             saveMeta();
           }
           if (Array.isArray(parsed.logs)) {
@@ -2621,6 +2925,7 @@
           allLogs = await dbGetAllLogs();
           renderSubGenreSuggestions();
           renderSpotSuggestions();
+          updateFavRigButton();
           renderManageView();
           showToast(`총 ${parsed.logs?.length || 0}건의 기록을 복원했습니다!`);
         } catch (err) {
@@ -2656,21 +2961,4 @@
 
     function escapeHtml(str) {
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    /* =====================================================================
-       13. 앱 초기화
-    ===================================================================== */
-    (async function init() {
-      loadMeta();
-      await openDB();
-      allLogs = await dbGetAllLogs();
-      resetRecordForm();
-    })();
-  </script>
-</body>
-</html>
+        .repla
