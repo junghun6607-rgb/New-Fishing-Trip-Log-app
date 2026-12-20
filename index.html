@@ -2961,4 +2961,29 @@
 
     function escapeHtml(str) {
       return String(str || '')
-        .repla
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =====================================================================
+       13. 앱 초기화
+    ===================================================================== */
+    (async function init() {
+      loadMeta();
+      await openDB();
+      allLogs = await dbGetAllLogs();
+      const restored = restoreDraftIfExists();
+      if (!restored) {
+        resetRecordForm();
+      }
+      if (document.getElementById('editingLogId').value) {
+        document.getElementById('headerSubBanner').textContent = '출조 기록 수정';
+        document.getElementById('btnSaveRecord').textContent = '수정 내용 저장하기';
+      }
+      checkPendingMapReturn();
+    })();
+  </script>
+</body>
+</html>
