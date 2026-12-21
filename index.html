@@ -339,16 +339,27 @@
 
         <!-- 출조지 명칭 (별칭) -->
         <div class="p-3 rounded-2xl bg-[#0e1828]/80 border border-[#23334d] space-y-3">
-          <div>
-            <label for="spotAliasInput" class="block text-xs font-semibold text-slate-300 mb-1.5">
+          <div class="space-y-2">
+            <label for="spotAliasInput" class="block text-xs font-semibold text-slate-300">
               출조지 명칭 (내가 알아볼 수 있는 이름)
             </label>
-            <input
-              id="spotAliasInput"
-              type="text"
-              class="input-base"
-              placeholder="예: 소무의도 갯바위 포인트, 영흥도 농어바위"
-            />
+            <div class="flex gap-2">
+              <input
+                id="spotAliasInput"
+                type="text"
+                class="input-base"
+                placeholder="예: 소무의도 갯바위 포인트, 영흥도 농어바위"
+              />
+              <button
+                id="btnAddSpotAliasFav"
+                type="button"
+                title="출조지 명칭 즐겨찾기 추가"
+                class="shrink-0 w-11 rounded-xl bg-[#16243a] border border-[#283c5b] text-amber-400 font-bold text-base active:scale-95 transition"
+              >
+                ★
+              </button>
+            </div>
+            <div id="spotAliasFavChips" class="flex flex-wrap gap-2"></div>
           </div>
 
           <!-- 참고 유튜브 영상 -->
@@ -657,6 +668,7 @@
         LOGS: 'fishing_trip_logs_v2',
         FAV_GENRES: 'fishing_fav_genres_v2',
         FAV_SPOTS: 'fishing_fav_spots_v2',
+        FAV_SPOT_ALIASES: 'fishing_fav_spot_aliases_v2',
         DRAFT: 'fishing_trip_draft_v2'
       };
 
@@ -675,6 +687,11 @@
         '소무의도'
       ];
 
+      const DEFAULT_FAV_SPOT_ALIASES = [
+        '소무의도 갯바위 포인트',
+        '영흥도 농어바위'
+      ];
+
       const QUICK_SPECIES = [
         '삼치', '광어', '우럭', '농어', '갑오징어', '무늬오징어', '갈치', '대구'
       ];
@@ -685,6 +702,7 @@
       let allLogs = [];
       let favGenres = [];
       let favSpots = [];
+      let favSpotAliases = [];
       let currentPhotos = []; // 압축된 Base64 DataURL 배열
       let youtubeRows = [];   // [{ youtuber: '', url: '' }]
       let catchRows = [];     // [{ species: '', count: 1, maxSize: '', unit: 'cm', tackle: '' }]
@@ -916,6 +934,24 @@
             document.getElementById('spotInput').value = s;
             scheduleDraftSave();
             showToast(`포인트 입력됨`, 'info');
+          });
+          wrap.appendChild(chip);
+        });
+      }
+
+      function renderSpotAliasFavChips() {
+        const wrap = document.getElementById('spotAliasFavChips');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        favSpotAliases.forEach((a) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip';
+          chip.innerHTML = `<span>★ ${escapeHtml(a)}</span>`;
+          chip.addEventListener('click', () => {
+            document.getElementById('spotAliasInput').value = a;
+            scheduleDraftSave();
+            showToast(`출조지 명칭 입력됨`, 'info');
           });
           wrap.appendChild(chip);
         });
@@ -1390,6 +1426,27 @@
             ? `<div class="flex flex-wrap gap-1.5">${envParts.map((p) => `<span class="text-[11px] px-2 py-1 rounded-lg bg-[#0e1828] border border-[#23334d] text-slate-300">${escapeHtml(p)}</span>`).join('')}</div>`
             : '';
 
+          // 조과 기록 목록 HTML 생성
+          const validCatches = (log.catches || []).filter((c) => c.species || Number(c.count) > 0 || c.maxSize || c.tackle);
+          const catchesHtml = validCatches.length > 0
+            ? `<div class="space-y-2">${validCatches.map((c) => {
+                const speciesLabel = escapeHtml(c.species || '어종 미입력');
+                const countLabel = `${Number(c.count) || 0}마리`;
+                const sizeLabel = c.maxSize ? `최대 ${escapeHtml(c.maxSize)}${c.unit === 'kg' ? 'kg' : 'cm'}` : '';
+                const tackleLabel = c.tackle ? `<span class="text-[11px] text-slate-400">🎣 ${escapeHtml(c.tackle)}</span>` : '';
+                return `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#0e1828] border border-[#23334d]">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-bold text-slate-100">${speciesLabel}</span>
+                      <span class="text-xs font-semibold text-[#38bdf8]">${countLabel}</span>
+                      ${sizeLabel ? `<span class="text-xs font-semibold text-amber-400">${sizeLabel}</span>` : ''}
+                    </div>
+                    ${tackleLabel}
+                  </div>
+                `;
+              }).join('')}</div>`
+            : '';
+
           // 유튜브 링크 (URL 정규화 및 클릭 버블링 방지 적용)
           const ytHtml = (log.youtubeLinks && log.youtubeLinks.length > 0)
             ? `<div class="flex flex-wrap gap-1.5">
@@ -1500,7 +1557,8 @@
           exportedAt: new Date().toISOString(),
           logs: allLogs,
           favGenres,
-          favSpots
+          favSpots,
+          favSpotAliases
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1613,6 +1671,23 @@
           }
         });
 
+        // 출조지 명칭(별칭) 즐겨찾기 추가
+        document.getElementById('btnAddSpotAliasFav').addEventListener('click', () => {
+          const val = document.getElementById('spotAliasInput').value.trim();
+          if (!val) {
+            showToast('출조지 명칭을 먼저 입력해 주세요.', 'warn');
+            return;
+          }
+          if (!favSpotAliases.includes(val)) {
+            favSpotAliases.unshift(val);
+            safeSetItem(STORAGE_KEYS.FAV_SPOT_ALIASES, favSpotAliases);
+            renderSpotAliasFavChips();
+            showToast(`'${val}' 즐겨찾기에 추가됨`, 'success');
+          } else {
+            showToast('이미 즐겨찾기에 있는 명칭입니다.', 'info');
+          }
+        });
+
         // 네이버 지도 열기
         document.getElementById('btnOpenMap').addEventListener('click', () => {
           const q = document.getElementById('spotInput').value.trim() || document.getElementById('spotAliasInput').value.trim();
@@ -1707,8 +1782,13 @@
                     favSpots = parsed.favSpots;
                     safeSetItem(STORAGE_KEYS.FAV_SPOTS, favSpots);
                   }
+                  if (Array.isArray(parsed.favSpotAliases)) {
+                    favSpotAliases = parsed.favSpotAliases;
+                    safeSetItem(STORAGE_KEYS.FAV_SPOT_ALIASES, favSpotAliases);
+                  }
                   renderGenreFavChips();
                   renderSpotFavChips();
+                  renderSpotAliasFavChips();
                   renderLogs();
                   updateStorageUsageUI();
                   showToast(`백업 데이터 ${allLogs.length}건을 복원했습니다.`, 'success');
@@ -1763,6 +1843,7 @@
 
         favGenres = safeGetItem(STORAGE_KEYS.FAV_GENRES, null) || DEFAULT_FAV_GENRES.slice();
         favSpots = safeGetItem(STORAGE_KEYS.FAV_SPOTS, null) || DEFAULT_FAV_SPOTS.slice();
+        favSpotAliases = safeGetItem(STORAGE_KEYS.FAV_SPOT_ALIASES, null) || DEFAULT_FAV_SPOT_ALIASES.slice();
         reloadLogsFromStorage();
 
         youtubeRows = [{ youtuber: '', url: '' }];
@@ -1771,6 +1852,7 @@
         loadDraftIfExists();
         renderGenreFavChips();
         renderSpotFavChips();
+        renderSpotAliasFavChips();
         renderYoutubeRows();
         renderCatchRows();
         renderPhotoPreviews();
