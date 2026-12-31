@@ -240,6 +240,16 @@
               <option value="무시">무시</option>
             </select>
           </div>
+          <div class="col-span-2">
+            <label for="tideFlow" class="block text-xs text-slate-400 mb-1.5">물흐름 (%)</label>
+            <input
+              id="tideFlow"
+              type="text"
+              inputmode="decimal"
+              class="input-base"
+              placeholder="직접 입력 (예: 75)"
+            />
+          </div>
         </div>
       </div>
 
@@ -1513,6 +1523,7 @@
         return {
           date: document.getElementById('tripDate').value || getTodayString(),
           tide: document.getElementById('selectTide').value || '',
+          tideFlow: document.getElementById('tideFlow').value.trim(),
           startTime: document.getElementById('startTime').value || '05:30',
           endTime: document.getElementById('endTime').value || '14:00',
           subGenre: document.getElementById('subGenreInput').value.trim(),
@@ -1557,6 +1568,7 @@
         if (!draft) return;
         document.getElementById('tripDate').value = draft.date || getTodayString();
         document.getElementById('selectTide').value = draft.tide || '';
+        document.getElementById('tideFlow').value = draft.tideFlow || '';
         document.getElementById('startTime').value = draft.startTime || '05:30';
         document.getElementById('endTime').value = draft.endTime || '14:00';
         document.getElementById('subGenreInput').value = draft.subGenre || '';
@@ -1588,6 +1600,7 @@
 
         document.getElementById('tripDate').value = getTodayString();
         document.getElementById('selectTide').value = '';
+        document.getElementById('tideFlow').value = '';
         document.getElementById('startTime').value = '05:30';
         document.getElementById('endTime').value = '14:00';
         document.getElementById('subGenreInput').value = '';
@@ -1625,6 +1638,7 @@
 
         document.getElementById('tripDate').value = target.date || getTodayString();
         document.getElementById('selectTide').value = target.tide || '';
+        document.getElementById('tideFlow').value = target.tideFlow || '';
         document.getElementById('startTime').value = target.startTime || '05:30';
         document.getElementById('endTime').value = target.endTime || '14:00';
         document.getElementById('subGenreInput').value = target.subGenre || '';
@@ -1813,6 +1827,9 @@
           const tideBadge = log.tide
             ? `<span class="px-2 py-0.5 rounded-md bg-[#0ea5e9]/15 border border-[#0ea5e9]/35 text-[#38bdf8] text-[11px] font-bold">${escapeHtml(log.tide)}</span>`
             : '';
+          const tideFlowBadge = log.tideFlow
+            ? `<span class="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-[11px] font-bold">물흐름 ${escapeHtml(log.tideFlow)}%</span>`
+            : '';
           const genreBadge = log.subGenre
             ? `<span class="px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 text-[11px] font-semibold">${escapeHtml(log.subGenre)}</span>`
             : '';
@@ -1897,6 +1914,7 @@
                   <span class="text-xs font-bold text-slate-300">${escapeHtml(log.date)}</span>
                   <span class="text-[11px] text-slate-500">${escapeHtml(log.startTime || '')}~${escapeHtml(log.endTime || '')}</span>
                   ${tideBadge}
+                  ${tideFlowBadge}
                   ${genreBadge}
                 </div>
                 <h3 class="text-base font-extrabold text-slate-50">${escapeHtml(titleSpot)}</h3>
@@ -1978,14 +1996,14 @@
 
       function exportCsv() {
         reloadLogsFromStorage();
-        const headers = ['날짜', '물때', '시작시간', '종료시간', '세부종류', '출조지명칭', '주소/포인트', '풍향', '조류', '날씨', '풍속(m/s)', '수온(C)', '파고(m)', '조과요약', '메모'];
+        const headers = ['날짜', '물때', '물흐름(%)', '시작시간', '종료시간', '세부종류', '출조지명칭', '주소/포인트', '풍향', '조류', '날씨', '풍속(m/s)', '수온(C)', '파고(m)', '조과요약', '메모'];
         const rows = allLogs.map((log) => {
           const catchSummary = (log.catches || [])
             .filter((c) => c.species)
             .map((c) => `${c.species} ${c.count}마리${c.maxSize ? `(${c.maxSize}${c.unit || 'cm'})` : ''}`)
             .join(' / ');
           return [
-            log.date, log.tide, log.startTime, log.endTime, log.subGenre,
+            log.date, log.tide, log.tideFlow, log.startTime, log.endTime, log.subGenre,
             log.spotAlias, log.spot, log.windDir, log.currentFlow, log.weather,
             log.windSpeed, log.waterTemp, log.waveHeight, catchSummary, log.memo
           ].map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
