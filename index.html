@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -713,10 +714,10 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <div class="text-[11px] text-slate-400 mb-1">마릿수</div>
-              <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-2 py-1">
-                <button type="button" data-dec="${idx}" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-bold">-</button>
-                <span class="font-bold text-white text-sm">${c.count}</span>
-                <button type="button" data-inc="${idx}" class="w-7 h-7 rounded-lg bg-slate-800 text-white font-bold">+</button>
+              <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-2 py-1 gap-1">
+                <button type="button" data-dec="${idx}" class="w-7 h-7 shrink-0 rounded-lg bg-slate-800 text-white font-bold">-</button>
+                <input type="text" inputmode="numeric" data-count-input="${idx}" value="${c.count ?? 0}" class="w-full min-w-0 bg-transparent text-center font-bold text-white text-sm outline-none" aria-label="마릿수 직접 입력" />
+                <button type="button" data-inc="${idx}" class="w-7 h-7 shrink-0 rounded-lg bg-slate-800 text-white font-bold">+</button>
               </div>
             </div>
             <div>
@@ -773,7 +774,7 @@
       wrap.querySelectorAll('button[data-inc]').forEach(btn => {
         btn.addEventListener('click', e => {
           const i = Number(e.currentTarget.dataset.inc);
-          catches[i].count = (catches[i].count || 0) + 1;
+          catches[i].count = (Number(catches[i].count) || 0) + 1;
           renderCatches();
           saveDraft();
         });
@@ -782,8 +783,26 @@
       wrap.querySelectorAll('button[data-dec]').forEach(btn => {
         btn.addEventListener('click', e => {
           const i = Number(e.currentTarget.dataset.dec);
-          if (catches[i].count > 0) catches[i].count -= 1;
+          const cur = Number(catches[i].count) || 0;
+          if (cur > 0) catches[i].count = cur - 1;
           renderCatches();
+          saveDraft();
+        });
+      });
+
+      wrap.querySelectorAll('input[data-count-input]').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const i = Number(e.currentTarget.dataset.countInput);
+          const digits = e.target.value.replace(/[^\d]/g, '');
+          e.target.value = digits;
+          catches[i].count = digits === '' ? 0 : Number(digits);
+          saveDraft();
+        });
+        inp.addEventListener('blur', e => {
+          const i = Number(e.currentTarget.dataset.countInput);
+          const val = Number(catches[i].count) || 0;
+          catches[i].count = val;
+          e.target.value = String(val);
           saveDraft();
         });
       });
@@ -1483,3 +1502,4 @@
   </script>
 </body>
 </html>
+```
