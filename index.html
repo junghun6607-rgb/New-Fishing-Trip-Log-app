@@ -1727,6 +1727,12 @@
         if (!select) return;
 
         const speciesSet = new Set();
+        // 1) 즐겨찾기(favSpecies)에 등록된 어종 모두 포함
+        (favSpecies || []).forEach((sp) => {
+          const trimmed = String(sp || '').trim();
+          if (trimmed) speciesSet.add(trimmed);
+        });
+        // 2) 저장된 조과일지(allLogs)에 실제로 기록된 어종 모두 포함
         allLogs.forEach((log) => {
           (log.catches || []).forEach((c) => {
             const sp = (c.species || '').trim();
