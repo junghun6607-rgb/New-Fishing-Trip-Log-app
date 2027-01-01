@@ -1277,8 +1277,10 @@
 
       document.getElementById('btnOpenNaverMap').addEventListener('click', () => {
         const query = (document.getElementById('inputSpotAddress').value || document.getElementById('inputSpotName').value || '').trim();
-        if (!query) return showToast('검색할 출조지 주소나 포인트를 입력해 주세요.');
-        window.open(`https://map.naver.com/p/search/${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+        const webUrl = query
+          ? `https://map.naver.com/p/search/${encodeURIComponent(query)}`
+          : 'https://map.naver.com/';
+        window.open(webUrl, '_blank', 'noopener,noreferrer');
       });
 
       document.getElementById('inputGenre').addEventListener('click', () => {
