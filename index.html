@@ -453,6 +453,12 @@
     </div>
   </div>
 
+  <!-- 사진 확대 보기 모달 -->
+  <div id="photoViewerModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[80] hidden items-center justify-center p-4">
+    <button type="button" id="btnClosePhotoViewer" class="fixed top-4 right-4 w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700 text-white text-lg font-bold flex items-center justify-center z-10">✕</button>
+    <img id="photoViewerImg" src="" alt="확대 사진" class="max-w-full max-h-[88vh] object-contain rounded-xl shadow-2xl" />
+  </div>
+
   <!-- 토스트 메시지 -->
   <div id="toast" class="toast"></div>
 
@@ -982,7 +988,7 @@
           .map(c => `<div class="text-[11px] text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-lg px-2.5 py-1.5 leading-snug"><span class="text-amber-400 font-semibold">${c.species ? escapeHtml(c.species) + ' 채비' : '채비'}:</span> ${escapeHtml(c.lure.trim())}</div>`)
           .join('');
         const photosHtml = (log.photos || []).length
-          ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map(p => `<img src="${p}" class="w-full h-20 object-cover rounded-lg border border-slate-700" alt="조과 사진" />`).join('')}</div>`
+          ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map(p => `<img src="${p}" data-zoom-photo="1" class="w-full h-20 object-cover rounded-lg border border-slate-700 cursor-pointer active:opacity-80" alt="조과 사진" />`).join('')}</div>`
           : '';
         const metaChips = [
           log.tide ? escapeHtml(log.tide) : '',
@@ -999,7 +1005,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-sm font-bold text-white">${escapeHtml(log.spotName || log.spotAddress || '출조지 미입력')}</div>
-                <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(log.date)} · ${escapeHtml(log.durationText || '')}${log.genre ? ` · ${escapeHtml(log.genre)}` : ''}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(log.date)}${log.startTime && log.endTime ? ` · ${escapeHtml(log.startTime)}~${escapeHtml(log.endTime)}` : ''}${log.durationText ? ` (${escapeHtml(log.durationText)})` : ''}${log.genre ? ` · ${escapeHtml(log.genre)}` : ''}</div>
               </div>
               <div class="flex gap-1.5">
                 <button type="button" data-edit="${log.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-400 text-xs font-semibold">수정</button>
@@ -1027,6 +1033,30 @@
           await reloadLogsFromStorage();
         });
       });
+
+      container.querySelectorAll('img[data-zoom-photo]').forEach(img => {
+        img.addEventListener('click', e => {
+          openPhotoViewer(e.currentTarget.src);
+        });
+      });
+    }
+
+    function openPhotoViewer(src) {
+      const modal = document.getElementById('photoViewerModal');
+      const img = document.getElementById('photoViewerImg');
+      if (!modal || !img) return;
+      img.src = src;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhotoViewer() {
+      const modal = document.getElementById('photoViewerModal');
+      const img = document.getElementById('photoViewerImg');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (img) img.src = '';
     }
 
     function startEditLog(id) {
@@ -1220,15 +1250,9 @@
       });
       document.getElementById('btnCloseFavModal').addEventListener('click', closeFavModal);
 
-      document.getElementById('btnAddGenreFav').addEventListener('click', () => {
-        const val = document.getElementById('inputGenre').value.trim();
-        if (!val) return showToast('낚시 종류를 입력해 주세요.');
-        if (!favGenres.includes(val)) {
-          favGenres.push(val);
-          localStorage.setItem(LS_FAV_GENRES, JSON.stringify(favGenres));
-          updateFavCounts();
-          showToast('장르 즐겨찾기에 추가되었습니다.');
-        }
+      document.getElementById('btnClosePhotoViewer').addEventListener('click', closePhotoViewer);
+      document.getElementById('photoViewerModal').addEventListener('click', e => {
+        if (e.target.id === 'photoViewerModal') closePhotoViewer();
       });
       document.getElementById('btnAddSpotFav').addEventListener('click', () => {
         const val = document.getElementById('inputSpotAddress').value.trim();
