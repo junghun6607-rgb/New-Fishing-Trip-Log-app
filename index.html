@@ -694,11 +694,11 @@
             </div>
             <div>
               <div class="text-[11px] text-slate-400 mb-1">최대 크기</div>
-              <div class="flex gap-1">
-                <input type="text" inputmode="decimal" data-field="maxSize" data-idx="${idx}" value="${escapeHtml(c.maxSize)}" placeholder="예: 6" class="input-base px-2.5 py-2 text-xs" />
-                <div class="flex rounded-xl overflow-hidden border border-slate-700 text-xs font-bold">
-                  <button type="button" data-unit="cm" data-idx="${idx}" class="px-2 ${c.unit === 'cm' ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300'}">cm</button>
-                  <button type="button" data-unit="kg" data-idx="${idx}" class="px-2 ${c.unit === 'kg' ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300'}">kg</button>
+              <div class="flex items-stretch gap-1.5 min-w-0">
+                <input type="text" inputmode="decimal" data-field="maxSize" data-idx="${idx}" value="${escapeHtml(c.maxSize)}" placeholder="예: 6" class="input-base flex-1 min-w-0 px-2 py-2 text-xs text-center" />
+                <div class="flex shrink-0 rounded-xl overflow-hidden border border-slate-700 text-xs font-bold">
+                  <button type="button" data-unit="cm" data-idx="${idx}" class="px-2.5 py-2 whitespace-nowrap ${c.unit === 'cm' ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300'}">cm</button>
+                  <button type="button" data-unit="kg" data-idx="${idx}" class="px-2.5 py-2 whitespace-nowrap ${c.unit === 'kg' ? 'bg-sky-500 text-white' : 'bg-slate-800 text-slate-300'}">kg</button>
                 </div>
               </div>
             </div>
@@ -977,6 +977,10 @@
           .filter(c => c.species)
           .map(c => `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold">${escapeHtml(c.species)} ${c.count}수${c.maxSize ? ` (${escapeHtml(c.maxSize)}${c.unit})` : ''}</span>`)
           .join('');
+        const lureDetails = (log.catches || [])
+          .filter(c => c.lure && c.lure.trim())
+          .map(c => `<div class="text-[11px] text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-lg px-2.5 py-1.5 leading-snug"><span class="text-amber-400 font-semibold">${c.species ? escapeHtml(c.species) + ' 채비' : '채비'}:</span> ${escapeHtml(c.lure.trim())}</div>`)
+          .join('');
         const photosHtml = (log.photos || []).length
           ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map(p => `<img src="${p}" class="w-full h-20 object-cover rounded-lg border border-slate-700" alt="조과 사진" />`).join('')}</div>`
           : '';
@@ -1004,6 +1008,7 @@
             </div>
             ${metaChips ? `<div class="flex flex-wrap gap-1">${metaChips}</div>` : ''}
             ${catchBadges ? `<div class="flex flex-wrap gap-1.5 pt-1">${catchBadges}</div>` : ''}
+            ${lureDetails ? `<div class="space-y-1 pt-0.5">${lureDetails}</div>` : ''}
             ${log.memo ? `<p class="text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">${escapeHtml(log.memo)}</p>` : ''}
             ${photosHtml}
           </div>`;
