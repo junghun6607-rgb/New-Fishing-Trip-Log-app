@@ -455,8 +455,11 @@
 
   <!-- 사진 확대 보기 모달 -->
   <div id="photoViewerModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[80] hidden items-center justify-center p-4">
+    <div id="photoViewerCounter" class="fixed top-5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-slate-100 text-xs font-bold z-10 hidden">1 / 1</div>
     <button type="button" id="btnClosePhotoViewer" class="fixed top-4 right-4 w-10 h-10 rounded-full bg-slate-900/90 border border-slate-700 text-white text-lg font-bold flex items-center justify-center z-10">✕</button>
-    <img id="photoViewerImg" src="" alt="확대 사진" class="max-w-full max-h-[88vh] object-contain rounded-xl shadow-2xl" />
+    <button type="button" id="btnPrevPhoto" class="fixed left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 text-white text-2xl font-bold flex items-center justify-center z-10 hidden">‹</button>
+    <img id="photoViewerImg" src="" alt="확대 사진" class="max-w-full max-h-[88vh] object-contain rounded-xl shadow-2xl select-none" />
+    <button type="button" id="btnNextPhoto" class="fixed right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 border border-slate-700 text-white text-2xl font-bold flex items-center justify-center z-10 hidden">›</button>
   </div>
 
   <!-- 토스트 메시지 -->
@@ -483,6 +486,8 @@
     let favModalCallback = null;
     let favModalContext = null;
     let favEditingIndex = -1;
+    let viewerPhotos = [];
+    let viewerIndex = 0;
 
     let favSpecies = JSON.parse(localStorage.getItem(LS_FAV_SPECIES) || '["갑오징어","쭈꾸미","우럭","광어","참돔","삼치","피문어"]');
     let favGenres = JSON.parse(localStorage.getItem(LS_FAV_GENRES) || '["선상 다운샷","선상 에깅","갯바위 찌낚시","워킹 루어"]');
@@ -988,7 +993,7 @@
           .map(c => `<div class="text-[11px] text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-lg px-2.5 py-1.5 leading-snug"><span class="text-amber-400 font-semibold">${c.species ? escapeHtml(c.species) + ' 채비' : '채비'}:</span> ${escapeHtml(c.lure.trim())}</div>`)
           .join('');
         const photosHtml = (log.photos || []).length
-          ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map(p => `<img src="${p}" data-zoom-photo="1" class="w-full h-20 object-cover rounded-lg border border-slate-700 cursor-pointer active:opacity-80" alt="조과 사진" />`).join('')}</div>`
+          ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map((p, pIdx) => `<img src="${p}" data-zoom-log="${escapeHtml(log.id)}" data-zoom-idx="${pIdx}" class="w-full h-20 object-cover rounded-lg border border-slate-700 cursor-pointer active:opacity-80" alt="조과 사진" />`).join('')}</div>`
           : '';
         const metaChips = [
           log.tide ? escapeHtml(log.tide) : '',
@@ -1001,21 +1006,29 @@
         ].filter(Boolean).map(t => `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px]">${t}</span>`).join('');
 
         return `
-          <div class="card space-y-2">
+          <div class="card space-y-2.5">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-sm font-bold text-white">${escapeHtml(log.spotName || log.spotAddress || '출조지 미입력')}</div>
-                <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(log.date)}${log.startTime && log.endTime ? ` · ${escapeHtml(log.startTime)}~${escapeHtml(log.endTime)}` : ''}${log.durationText ? ` (${escapeHtml(log.durationText)})` : ''}${log.genre ? ` · ${escapeHtml(log.genre)}` : ''}</div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-sm font-bold text-white truncate">${escapeHtml(log.spotName || log.spotAddress || '출조지 미입력')}</div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span class="text-slate-300 font-semibold">${escapeHtml(log.date || '')}</span>
+                  ${log.genre ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-semibold whitespace-nowrap">${escapeHtml(log.genre)}</span>` : ''}
+                </div>
+                ${(log.startTime || log.endTime || log.durationText) ? `
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  ${(log.startTime || log.endTime) ? `<span class="text-slate-400">🕒 ${escapeHtml(log.startTime || '')}~${escapeHtml(log.endTime || '')}</span>` : ''}
+                  ${log.durationText ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 font-bold whitespace-nowrap">${escapeHtml(log.durationText)}</span>` : ''}
+                </div>` : ''}
               </div>
-              <div class="flex gap-1.5">
-                <button type="button" data-edit="${log.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-sky-400 text-xs font-semibold">수정</button>
-                <button type="button" data-delete="${log.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 text-rose-400 text-xs font-semibold">삭제</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-edit="${escapeHtml(log.id)}" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sky-300 text-xs font-semibold">수정</button>
+                <button type="button" data-delete="${escapeHtml(log.id)}" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-rose-400 text-xs font-semibold">삭제</button>
               </div>
             </div>
-            ${metaChips ? `<div class="flex flex-wrap gap-1">${metaChips}</div>` : ''}
-            ${catchBadges ? `<div class="flex flex-wrap gap-1.5 pt-1">${catchBadges}</div>` : ''}
-            ${lureDetails ? `<div class="space-y-1 pt-0.5">${lureDetails}</div>` : ''}
-            ${log.memo ? `<p class="text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">${escapeHtml(log.memo)}</p>` : ''}
+            ${metaChips ? `<div class="flex flex-wrap gap-1.5">${metaChips}</div>` : ''}
+            ${catchBadges ? `<div class="flex flex-wrap gap-1.5">${catchBadges}</div>` : ''}
+            ${lureDetails ? `<div class="space-y-1">${lureDetails}</div>` : ''}
+            ${log.memo ? `<p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed pt-1 border-t border-slate-800/80">${escapeHtml(log.memo)}</p>` : ''}
             ${photosHtml}
           </div>`;
       }).join('');
@@ -1025,29 +1038,56 @@
       });
       container.querySelectorAll('button[data-delete]').forEach(btn => {
         btn.addEventListener('click', async e => {
-          const rawId = e.currentTarget.dataset.delete;
-          const target = allLogs.find(l => String(l.id) === String(rawId));
-          if (!target) return showToast('삭제할 기록을 찾을 수 없습니다.');
+          const id = e.currentTarget.dataset.delete;
+          const target = allLogs.find(l => String(l.id) === String(id));
+          if (!target) return;
           await dbDeleteLog(target.id);
           showToast('기록이 삭제되었습니다.');
           await reloadLogsFromStorage();
         });
       });
 
-      container.querySelectorAll('img[data-zoom-photo]').forEach(img => {
+      container.querySelectorAll('img[data-zoom-log]').forEach(img => {
         img.addEventListener('click', e => {
-          openPhotoViewer(e.currentTarget.src);
+          const logId = e.currentTarget.dataset.zoomLog;
+          const idx = Number(e.currentTarget.dataset.zoomIdx) || 0;
+          const log = allLogs.find(l => String(l.id) === String(logId));
+          const photos = log && Array.isArray(log.photos) && log.photos.length ? log.photos : [e.currentTarget.src];
+          openPhotoViewer(photos, idx);
         });
       });
     }
 
-    function openPhotoViewer(src) {
-      const modal = document.getElementById('photoViewerModal');
+    function updatePhotoViewerUI() {
       const img = document.getElementById('photoViewerImg');
-      if (!modal || !img) return;
-      img.src = src;
+      const counter = document.getElementById('photoViewerCounter');
+      const prevBtn = document.getElementById('btnPrevPhoto');
+      const nextBtn = document.getElementById('btnNextPhoto');
+      if (!img || !viewerPhotos.length) return;
+      img.src = viewerPhotos[viewerIndex];
+      const hasMultiple = viewerPhotos.length > 1;
+      if (counter) {
+        counter.textContent = `${viewerIndex + 1} / ${viewerPhotos.length}`;
+        counter.classList.toggle('hidden', !hasMultiple);
+      }
+      if (prevBtn) prevBtn.classList.toggle('hidden', !hasMultiple);
+      if (nextBtn) nextBtn.classList.toggle('hidden', !hasMultiple);
+    }
+
+    function openPhotoViewer(photos, startIdx = 0) {
+      const modal = document.getElementById('photoViewerModal');
+      if (!modal) return;
+      viewerPhotos = Array.isArray(photos) ? photos : [photos];
+      viewerIndex = Math.max(0, Math.min(startIdx, viewerPhotos.length - 1));
+      updatePhotoViewerUI();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+    }
+
+    function stepPhotoViewer(delta) {
+      if (viewerPhotos.length <= 1) return;
+      viewerIndex = (viewerIndex + delta + viewerPhotos.length) % viewerPhotos.length;
+      updatePhotoViewerUI();
     }
 
     function closePhotoViewer() {
@@ -1056,6 +1096,8 @@
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      viewerPhotos = [];
+      viewerIndex = 0;
       if (img) img.src = '';
     }
 
@@ -1251,9 +1293,27 @@
       document.getElementById('btnCloseFavModal').addEventListener('click', closeFavModal);
 
       document.getElementById('btnClosePhotoViewer').addEventListener('click', closePhotoViewer);
-      document.getElementById('photoViewerModal').addEventListener('click', e => {
+      document.getElementById('btnPrevPhoto').addEventListener('click', e => {
+        e.stopPropagation();
+        stepPhotoViewer(-1);
+      });
+      document.getElementById('btnNextPhoto').addEventListener('click', e => {
+        e.stopPropagation();
+        stepPhotoViewer(1);
+      });
+      const pvModal = document.getElementById('photoViewerModal');
+      pvModal.addEventListener('click', e => {
         if (e.target.id === 'photoViewerModal') closePhotoViewer();
       });
+      let touchStartX = 0;
+      pvModal.addEventListener('touchstart', e => {
+        if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      pvModal.addEventListener('touchend', e => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 40) stepPhotoViewer(dx < 0 ? 1 : -1);
+      }, { passive: true });
       document.getElementById('btnAddSpotFav').addEventListener('click', () => {
         const val = document.getElementById('inputSpotAddress').value.trim();
         if (!val) return showToast('출조지 주소를 입력해 주세요.');
