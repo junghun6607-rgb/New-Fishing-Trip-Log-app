@@ -1010,12 +1010,14 @@
       }).join('');
 
       container.querySelectorAll('button[data-edit]').forEach(btn => {
-        btn.addEventListener('click', e => startEditLog(Number(e.currentTarget.dataset.edit)));
+        btn.addEventListener('click', e => startEditLog(e.currentTarget.dataset.edit));
       });
       container.querySelectorAll('button[data-delete]').forEach(btn => {
         btn.addEventListener('click', async e => {
-          const id = Number(e.currentTarget.dataset.delete);
-          await dbDeleteLog(id);
+          const rawId = e.currentTarget.dataset.delete;
+          const target = allLogs.find(l => String(l.id) === String(rawId));
+          if (!target) return showToast('삭제할 기록을 찾을 수 없습니다.');
+          await dbDeleteLog(target.id);
           showToast('기록이 삭제되었습니다.');
           await reloadLogsFromStorage();
         });
@@ -1023,8 +1025,8 @@
     }
 
     function startEditLog(id) {
-      const log = allLogs.find(l => Number(l.id) === Number(id));
-      if (!log) return;
+      const log = allLogs.find(l => String(l.id) === String(id));
+      if (!log) return showToast('수정할 기록을 찾을 수 없습니다.');
       editingLogId = log.id;
       document.getElementById('formHeading').textContent = '출조 기록 수정 중';
       document.getElementById('btnSaveLog').textContent = '수정 내용 저장';
@@ -1052,6 +1054,7 @@
       renderPhotos();
       updateTimeDisplay();
       switchTab('Record');
+      showToast('수정 모드로 불러왔습니다. 수정 후 저장해 주세요.');
     }
 
     // ==================== 모달 & 탭 ====================
