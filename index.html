@@ -443,10 +443,13 @@
   <div id="favModal" class="modal-backdrop">
     <div class="modal-sheet space-y-3">
       <div class="flex items-center justify-between">
-        <h3 id="favModalTitle" class="font-bold text-white text-sm">즐겨찾기 선택</h3>
+        <div>
+          <h3 id="favModalTitle" class="font-bold text-white text-sm">즐겨찾기 선택</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">항목 터치 시 선택 · 오른쪽 버튼으로 수정/삭제</p>
+        </div>
         <button type="button" id="btnCloseFavModal" class="text-slate-400 text-lg px-2">✕</button>
       </div>
-      <div id="favModalList" class="grid grid-cols-2 gap-2"></div>
+      <div id="favModalList" class="space-y-2"></div>
     </div>
   </div>
 
@@ -472,6 +475,8 @@
     let editingLogId = null;
     let sortDesc = true;
     let favModalCallback = null;
+    let favModalContext = null;
+    let favEditingIndex = -1;
 
     let favSpecies = JSON.parse(localStorage.getItem(LS_FAV_SPECIES) || '["갑오징어","쭈꾸미","우럭","광어","참돔","삼치","피문어"]');
     let favGenres = JSON.parse(localStorage.getItem(LS_FAV_GENRES) || '["선상 다운샷","선상 에깅","갯바위 찌낚시","워킹 루어"]');
@@ -712,11 +717,11 @@
         if (inp.dataset.field === 'species') {
           inp.addEventListener('click', e => {
             const i = Number(e.target.dataset.idx);
-            openFavModal('어종 즐겨찾기 선택', favSpecies, val => {
+            openFavModal('어종 즐겨찾기 선택', favSpecies, LS_FAV_SPECIES, val => {
               catches[i].species = val;
               renderCatches();
               saveDraft();
-            });
+            }, true);
           });
         }
       });
@@ -1050,23 +1055,108 @@
     }
 
     // ==================== 모달 & 탭 ====================
-    function openFavModal(title, items, callback) {
+    function openFavModal(title, items, storageKey, callback, isSpecies = false) {
       favModalCallback = callback;
+      favModalContext = { title, items, storageKey, isSpecies };
+      favEditingIndex = -1;
       document.getElementById('favModalTitle').textContent = title;
+      renderFavModalList();
+      document.getElementById('favModal').classList.add('open');
+    }
+
+    function renderFavModalList() {
       const list = document.getElementById('favModalList');
-      list.innerHTML = items.length
-        ? items.map(v => `<button type="button" data-val="${escapeHtml(v)}" class="py-2.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 text-sm font-semibold text-left truncate">${escapeHtml(v)}</button>`).join('')
-        : '<p class="col-span-2 text-center text-slate-400 text-xs py-4">등록된 즐겨찾기가 없습니다.</p>';
+      if (!favModalContext) return;
+      const { items, storageKey, isSpecies } = favModalContext;
+
+      if (!items.length) {
+        list.innerHTML = '<p class="text-center text-slate-400 text-xs py-6">등록된 즐겨찾기가 없습니다.</p>';
+        return;
+      }
+
+      list.innerHTML = items.map((v, idx) => {
+        if (favEditingIndex === idx) {
+          return `
+            <div class="flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-900 border border-sky-500/60">
+              <input type="text" data-fav-edit-input="${idx}" value="${escapeHtml(v)}" class="input-base py-2 px-2.5 text-xs flex-1" />
+              <button type="button" data-fav-save="${idx}" class="px-2.5 py-2 rounded-lg bg-sky-500 text-white text-xs font-bold whitespace-nowrap">저장</button>
+              <button type="button" data-fav-cancel="1" class="px-2 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold whitespace-nowrap">취소</button>
+            </div>`;
+        }
+        return `
+          <div class="flex items-center gap-1.5 p-1.5 rounded-xl bg-slate-800/90 border border-slate-700">
+            <button type="button" data-val="${escapeHtml(v)}" class="flex-1 py-2 px-2.5 text-slate-100 text-sm font-semibold text-left truncate">${escapeHtml(v)}</button>
+            <button type="button" data-fav-edit="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-700/80 text-sky-300 text-xs font-semibold whitespace-nowrap">수정</button>
+            <button type="button" data-fav-del="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-700/80 text-rose-400 text-xs font-semibold whitespace-nowrap">삭제</button>
+          </div>`;
+      }).join('');
+
+      if (favEditingIndex >= 0) {
+        const inp = list.querySelector(`input[data-fav-edit-input="${favEditingIndex}"]`);
+        if (inp) { inp.focus(); inp.select(); }
+      }
+
+      // 선택
       list.querySelectorAll('button[data-val]').forEach(btn => {
         btn.addEventListener('click', e => {
           if (favModalCallback) favModalCallback(e.currentTarget.dataset.val);
           closeFavModal();
         });
       });
-      document.getElementById('favModal').classList.add('open');
+
+      // 수정 모드 진입
+      list.querySelectorAll('button[data-fav-edit]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          favEditingIndex = Number(e.currentTarget.dataset.favEdit);
+          renderFavModalList();
+        });
+      });
+
+      // 수정 취소
+      list.querySelectorAll('button[data-fav-cancel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          favEditingIndex = -1;
+          renderFavModalList();
+        });
+      });
+
+      // 수정 저장
+      list.querySelectorAll('button[data-fav-save]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const idx = Number(e.currentTarget.dataset.favSave);
+          const inp = list.querySelector(`input[data-fav-edit-input="${idx}"]`);
+          const newVal = (inp ? inp.value : '').trim();
+          if (!newVal) return showToast('내용을 입력해 주세요.');
+          if (items.some((it, i) => i !== idx && it === newVal)) {
+            return showToast('이미 같은 이름의 즐겨찾기가 있습니다.');
+          }
+          items[idx] = newVal;
+          localStorage.setItem(storageKey, JSON.stringify(items));
+          if (isSpecies) updateSpeciesFilterOptions();
+          updateFavCounts();
+          favEditingIndex = -1;
+          renderFavModalList();
+          showToast('즐겨찾기가 수정되었습니다.');
+        });
+      });
+
+      // 삭제
+      list.querySelectorAll('button[data-fav-del]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const idx = Number(e.currentTarget.dataset.favDel);
+          const removed = items.splice(idx, 1)[0];
+          localStorage.setItem(storageKey, JSON.stringify(items));
+          if (isSpecies) updateSpeciesFilterOptions();
+          updateFavCounts();
+          favEditingIndex = -1;
+          renderFavModalList();
+          showToast(`'${removed}' 항목이 삭제되었습니다.`);
+        });
+      });
     }
 
     function closeFavModal() {
+      favEditingIndex = -1;
       document.getElementById('favModal').classList.remove('open');
     }
 
@@ -1112,13 +1202,13 @@
       });
 
       document.getElementById('inputGenre').addEventListener('click', () => {
-        openFavModal('세부 낚시 종류 선택', favGenres, v => { document.getElementById('inputGenre').value = v; saveDraft(); });
+        openFavModal('세부 낚시 종류 선택', favGenres, LS_FAV_GENRES, v => { document.getElementById('inputGenre').value = v; saveDraft(); });
       });
       document.getElementById('inputSpotAddress').addEventListener('click', () => {
-        openFavModal('출조지 주소 선택', favSpots, v => { document.getElementById('inputSpotAddress').value = v; saveDraft(); });
+        openFavModal('출조지 주소 선택', favSpots, LS_FAV_SPOTS, v => { document.getElementById('inputSpotAddress').value = v; saveDraft(); });
       });
       document.getElementById('inputSpotName').addEventListener('click', () => {
-        openFavModal('출조지 명칭 선택', favSpotNames, v => { document.getElementById('inputSpotName').value = v; saveDraft(); });
+        openFavModal('출조지 명칭 선택', favSpotNames, LS_FAV_SPOT_NAMES, v => { document.getElementById('inputSpotName').value = v; saveDraft(); });
       });
       document.getElementById('btnCloseFavModal').addEventListener('click', closeFavModal);
 
