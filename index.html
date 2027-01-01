@@ -219,15 +219,25 @@
         </div>
       </div>
 
-      <!-- 카드 3: 세부 낚시 종류 (소분류) -->
-      <div class="card space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-white text-sm">세부 낚시 종류 (소분류)</h3>
-          <span class="text-[11px] text-slate-400">입력란 터치 시 즐겨찾기 선택</span>
+      <!-- 카드 3: 낚시 장르 & 출조비 -->
+      <div class="card space-y-3">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-white text-sm">낚시 장르</h3>
+            <span class="text-[11px] text-slate-400">입력란 터치 시 즐겨찾기 선택</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="inputGenre" placeholder="예: 서프 루어, 쇼어지깅, 에깅, 갈치 선상" class="input-base" />
+            <button type="button" id="btnAddGenreFav" class="px-3.5 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 text-lg">★</button>
+          </div>
         </div>
-        <div class="flex gap-2">
-          <input type="text" id="inputGenre" placeholder="예: 서프 루어, 쇼어지깅, 에깅, 갈치 선상" class="input-base" />
-          <button type="button" id="btnAddGenreFav" class="px-3.5 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 text-lg">★</button>
+
+        <div class="pt-2.5 border-t border-slate-800/80">
+          <div class="flex items-center gap-2">
+            <label for="inputTripCost" class="text-sm font-bold text-white whitespace-nowrap">출조비:</label>
+            <input type="text" inputmode="numeric" id="inputTripCost" placeholder="예: 120,000" class="input-base flex-1 min-w-0 text-right font-semibold" />
+            <span class="text-sm font-bold text-slate-300 whitespace-nowrap">원</span>
+          </div>
         </div>
       </div>
 
@@ -508,6 +518,12 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function formatNumberWithCommas(value) {
+      const digits = String(value || '').replace(/[^\d]/g, '');
+      if (!digits) return '';
+      return Number(digits).toLocaleString('ko-KR');
     }
 
     // ==================== IndexedDB ====================
@@ -843,6 +859,7 @@
         endTime: document.getElementById('inputEndTime').value,
         durationText: document.getElementById('timeDurationText').textContent,
         genre: document.getElementById('inputGenre').value.trim(),
+        tripCost: document.getElementById('inputTripCost').value.trim(),
         spotAddress: document.getElementById('inputSpotAddress').value.trim(),
         spotName: document.getElementById('inputSpotName').value.trim(),
         youtubeRefs: JSON.parse(JSON.stringify(youtubeRefs)),
@@ -873,6 +890,7 @@
         if (d.startTime) document.getElementById('inputStartTime').value = d.startTime;
         if (d.endTime) document.getElementById('inputEndTime').value = d.endTime;
         if (d.genre) document.getElementById('inputGenre').value = d.genre;
+        if (d.tripCost) document.getElementById('inputTripCost').value = formatNumberWithCommas(d.tripCost);
         if (d.spotAddress) document.getElementById('inputSpotAddress').value = d.spotAddress;
         if (d.spotName) document.getElementById('inputSpotName').value = d.spotName;
         if (Array.isArray(d.youtubeRefs) && d.youtubeRefs.length) youtubeRefs = d.youtubeRefs;
@@ -898,6 +916,7 @@
       document.getElementById('inputStartTime').value = '05:30';
       document.getElementById('inputEndTime').value = '14:00';
       document.getElementById('inputGenre').value = '';
+      document.getElementById('inputTripCost').value = '';
       document.getElementById('inputSpotAddress').value = '';
       document.getElementById('inputSpotName').value = '';
       youtubeRefs = [{ youtuber: '', url: '' }];
@@ -996,6 +1015,7 @@
           ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map((p, pIdx) => `<img src="${p}" data-zoom-log="${escapeHtml(log.id)}" data-zoom-idx="${pIdx}" class="w-full h-20 object-cover rounded-lg border border-slate-700 cursor-pointer active:opacity-80" alt="조과 사진" />`).join('')}</div>`
           : '';
         const metaChips = [
+          log.tripCost ? `출조비 ${escapeHtml(formatNumberWithCommas(log.tripCost))}원` : '',
           log.tide ? escapeHtml(log.tide) : '',
           log.tideFlow ? `물흐름 ${escapeHtml(log.tideFlow)}%` : '',
           log.weather ? escapeHtml(log.weather) : '',
@@ -1114,6 +1134,7 @@
       document.getElementById('inputStartTime').value = log.startTime || '05:30';
       document.getElementById('inputEndTime').value = log.endTime || '14:00';
       document.getElementById('inputGenre').value = log.genre || '';
+      document.getElementById('inputTripCost').value = formatNumberWithCommas(log.tripCost || '');
       document.getElementById('inputSpotAddress').value = log.spotAddress || '';
       document.getElementById('inputSpotName').value = log.spotName || '';
       youtubeRefs = Array.isArray(log.youtubeRefs) && log.youtubeRefs.length ? JSON.parse(JSON.stringify(log.youtubeRefs)) : [{ youtuber: '', url: '' }];
@@ -1270,6 +1291,11 @@
         el.addEventListener('change', () => { updateTimeDisplay(); saveDraft(); });
       });
 
+      document.getElementById('inputTripCost').addEventListener('input', e => {
+        e.target.value = formatNumberWithCommas(e.target.value);
+        saveDraft();
+      });
+
       ['inputDate', 'selectTide', 'inputTideFlow', 'inputGenre', 'inputSpotAddress', 'inputSpotName', 'selectWindDir', 'selectCurrentFlow', 'selectWeather', 'inputWindSpeed', 'inputWaterTemp', 'inputWaveHeight', 'inputMemo'].forEach(id => {
         document.getElementById(id).addEventListener('input', saveDraft);
         document.getElementById(id).addEventListener('change', saveDraft);
@@ -1284,7 +1310,19 @@
       });
 
       document.getElementById('inputGenre').addEventListener('click', () => {
-        openFavModal('세부 낚시 종류 선택', favGenres, LS_FAV_GENRES, v => { document.getElementById('inputGenre').value = v; saveDraft(); });
+        openFavModal('낚시 장르 선택', favGenres, LS_FAV_GENRES, v => { document.getElementById('inputGenre').value = v; saveDraft(); });
+      });
+      document.getElementById('btnAddGenreFav').addEventListener('click', () => {
+        const val = document.getElementById('inputGenre').value.trim();
+        if (!val) return showToast('낚시 장르를 입력해 주세요.');
+        if (!favGenres.includes(val)) {
+          favGenres.push(val);
+          localStorage.setItem(LS_FAV_GENRES, JSON.stringify(favGenres));
+          updateFavCounts();
+          showToast(`'${val}' 장르가 즐겨찾기에 추가되었습니다.`);
+        } else {
+          showToast('이미 즐겨찾기에 등록된 장르입니다.');
+        }
       });
       document.getElementById('inputSpotAddress').addEventListener('click', () => {
         openFavModal('출조지 주소 선택', favSpots, LS_FAV_SPOTS, v => { document.getElementById('inputSpotAddress').value = v; saveDraft(); });
@@ -1406,9 +1444,10 @@
       });
 
       document.getElementById('btnExportCsv').addEventListener('click', () => {
-        const headers = ['날짜','물때','물흐름(%)','출조시간','장르','출조지주소','출조지명칭','풍향','조류흐름','날씨','풍속(m/s)','수온(℃)','파고(m)','어종','메모'];
+        const headers = ['날짜','물때','물흐름(%)','출조시간','장르','출조비(원)','출조지주소','출조지명칭','풍향','조류흐름','날씨','풍속(m/s)','수온(℃)','파고(m)','어종','메모'];
         const rows = allLogs.map(l => [
           l.date, l.tide, l.tideFlow || '', l.durationText || '', l.genre || '',
+          l.tripCost ? formatNumberWithCommas(l.tripCost) : '',
           l.spotAddress || '', l.spotName || '', l.windDir || '', l.currentFlow || '',
           l.weather || '', l.windSpeed || '', l.waterTemp || '', l.waveHeight || '',
           (l.catches || []).map(c => `${c.species}(${c.count})`).join('/'),
