@@ -894,6 +894,18 @@
         videos: [{ nickname: '', url: '' }],
         catches: [{ species: '', count: 1, size: '', unit: 'cm', rig: '' }],
         photos: []
+      });
+      state.draft = null;
+      if (!skipPersist) persistState();
+    }
+
+    function resetFormWithConfirm() {
+      showConfirm('작성 중인 내용을 초기화할까요?', () => {
+        resetForm(false);
+        showToast('초기화되었습니다.');
+      });
+    }
+
     function setCurrentValue(val) {
       document.getElementById('recCurrent').value = val;
       const txt = document.getElementById('recCurrentText');
