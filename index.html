@@ -681,6 +681,9 @@
     let formVideos = [];
     let formCatches = [];
     let formPhotos = [];
+    let draftSaveTimer = null;
+    const DRAFT_IDB_KEY = 'record_draft_v1';
+    const DRAFT_LS_KEY = 'fish_record_draft_v1';
 
     let activeFavContext = null; // { type, onSelect, title }
     let editingFavIndex = -1;
@@ -924,9 +927,113 @@
 
     /* 네이버 지도 연결 */
     document.getElementById('btnOpenNaverMap').addEventListener('click', () => {
+      saveDraftNow();
       const q = document.getElementById('recAddress').value.trim() || document.getElementById('recPointName').value.trim();
       const url = q ? `https://map.naver.com/v5/search/${encodeURIComponent(q)}` : 'https://map.naver.com/';
       window.open(url, '_blank', 'noopener');
+    });
+
+    /* 작성 중인 출조 기록 자동 임시저장(Draft) */
+    function collectFormDraft() {
+      return {
+        editingLogId,
+        date: document.getElementById('recDate').value,
+        tide: document.getElementById('recTide').value,
+        currentPct: document.getElementById('recCurrentPct').value,
+        start: document.getElementById('recStart').value,
+        end: document.getElementById('recEnd').value,
+        genre: document.getElementById('recGenre').value,
+        cost: document.getElementById('recCost').value,
+        address: document.getElementById('recAddress').value,
+        pointName: document.getElementById('recPointName').value,
+        windDir: document.getElementById('recWindDir').value,
+        currentFlow: document.getElementById('recCurrentFlow').value,
+        weather: document.getElementById('recWeather').value,
+        windSpeed: document.getElementById('recWindSpeed').value,
+        waterTemp: document.getElementById('recWaterTemp').value,
+        waveHeight: document.getElementById('recWaveHeight').value,
+        memo: document.getElementById('recMemo').value,
+        videos: formVideos,
+        catches: formCatches,
+        photos: formPhotos,
+        savedAt: Date.now()
+      };
+    }
+
+    function saveDraftNow() {
+      const draft = collectFormDraft();
+      idbSet(DRAFT_IDB_KEY, draft);
+      try {
+        localStorage.setItem(DRAFT_LS_KEY, JSON.stringify({ ...draft, photos: [] }));
+      } catch (e) {}
+    }
+
+    function scheduleDraftSave() {
+      clearTimeout(draftSaveTimer);
+      draftSaveTimer = setTimeout(saveDraftNow, 250);
+    }
+
+    async function clearDraft() {
+      clearTimeout(draftSaveTimer);
+      await idbSet(DRAFT_IDB_KEY, null);
+      try {
+        localStorage.removeItem(DRAFT_LS_KEY);
+      } catch (e) {}
+    }
+
+    async function restoreDraftIfExists() {
+      let draft = await idbGet(DRAFT_IDB_KEY);
+      if (!draft || typeof draft !== 'object') {
+        try {
+          draft = JSON.parse(localStorage.getItem(DRAFT_LS_KEY) || 'null');
+        } catch (e) {
+          draft = null;
+        }
+      }
+      if (!draft || typeof draft !== 'object') return false;
+
+      const hasContent =
+        draft.pointName || draft.address || draft.genre || draft.cost || draft.memo ||
+        draft.tide || draft.currentPct || draft.weather || draft.windDir || draft.windSpeed ||
+        draft.waterTemp || draft.waveHeight || (draft.photos && draft.photos.length > 0) ||
+        (draft.videos && draft.videos.some(v => v.nick || v.url)) ||
+        (draft.catches && draft.catches.some(c => c.species || c.lure || c.size));
+
+      if (!hasContent) return false;
+
+      editingLogId = draft.editingLogId || null;
+      document.getElementById('recordModeTitle').textContent = editingLogId ? '출조 기록 수정' : '새 출조 기록 등록';
+      if (draft.date) document.getElementById('recDate').value = draft.date;
+      document.getElementById('recTide').value = draft.tide || '';
+      document.getElementById('recCurrentPct').value = draft.currentPct || '';
+      if (draft.start) document.getElementById('recStart').value = draft.start;
+      if (draft.end) document.getElementById('recEnd').value = draft.end;
+      document.getElementById('recGenre').value = draft.genre || '';
+      document.getElementById('recCost').value = draft.cost || '';
+      document.getElementById('recAddress').value = draft.address || '';
+      document.getElementById('recPointName').value = draft.pointName || '';
+      document.getElementById('recWindDir').value = draft.windDir || '';
+      document.getElementById('recCurrentFlow').value = draft.currentFlow || '';
+      setWeatherUI(draft.weather || '');
+      document.getElementById('recWindSpeed').value = draft.windSpeed || '';
+      document.getElementById('recWaterTemp').value = draft.waterTemp || '';
+      document.getElementById('recWaveHeight').value = draft.waveHeight || '';
+      document.getElementById('recMemo').value = draft.memo || '';
+      formVideos = Array.isArray(draft.videos) && draft.videos.length ? draft.videos : [{ nick: '', url: '' }];
+      formCatches = Array.isArray(draft.catches) && draft.catches.length ? draft.catches : [{ species: '', count: 1, size: '', unit: 'cm', lure: '' }];
+      formPhotos = Array.isArray(draft.photos) ? draft.photos : [];
+      renderVideos();
+      renderCatches();
+      renderPhotoPreviews();
+      updateClock24();
+      return true;
+    }
+
+    document.getElementById('tabRecord').addEventListener('input', scheduleDraftSave);
+    document.getElementById('tabRecord').addEventListener('change', scheduleDraftSave);
+    window.addEventListener('pagehide', saveDraftNow);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveDraftNow();
     });
 
     /* 날씨 버튼 -> 모달 열기 */
@@ -1316,8 +1423,8 @@
       renderPhotoPreviews();
       updateClock24();
     }
-
-    document.getElementById('btnResetFormTop').addEventListener('click', () => {
+    document.getElementById('btnResetFormTop').addEventListener('click', async () => {
+      await clearDraft();
       resetRecordForm();
       switchTab('tabRecord');
       showToast('새 출조 작성을 준비했습니다.');
@@ -1357,6 +1464,7 @@
       }
 
       await saveAll();
+      await clearDraft();
       resetRecordForm();
       renderLogs();
       switchTab('tabLogs');
@@ -1669,10 +1777,14 @@
     (async function initApp() {
       await loadAll();
       resetRecordForm();
+      const restored = await restoreDraftIfExists();
       renderPrep();
       renderLogs();
       updateStats();
       switchTab('tabRecord');
+      if (restored) {
+        showToast('작성 중이던 출조 기록을 복원했습니다.');
+      }
     })();
   </script>
 </body>
