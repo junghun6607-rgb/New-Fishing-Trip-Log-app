@@ -471,6 +471,23 @@
           <h2 class="text-base font-bold text-white">조과일지</h2>
           <span id="logsCountBadge" class="text-xs font-bold text-sky-400">총 0건</span>
         </div>
+
+        <!-- 정렬 및 어종 검색 필터 -->
+        <div class="card !p-3 !mb-3">
+          <div class="flex items-center gap-2">
+            <select id="logSortSelect" class="field-select !w-28 !py-2 !text-xs font-bold flex-shrink-0">
+              <option value="newest">최신순</option>
+              <option value="oldest">오래된순</option>
+            </select>
+            <input type="text" id="logSpeciesFilter" class="field-input flex-1 !py-2 !text-xs"
+                   placeholder="어종 검색 (예: 어구가자미, 우럭)" />
+            <button type="button" id="btnResetLogFilter"
+                    class="px-2.5 h-[36px] rounded-xl bg-[#122138] border border-[#243959] text-slate-300 text-xs font-bold flex-shrink-0">
+              초기화
+            </button>
+          </div>
+        </div>
+
         <div id="logsContainer" class="space-y-3"></div>
       </section>
 
@@ -1280,13 +1297,39 @@
     /* 조과일지 렌더링 */
     function renderLogs() {
       const box = document.getElementById('logsContainer');
-      document.getElementById('logsCountBadge').textContent = `총 ${tripLogs.length}건`;
-      if (!tripLogs.length) {
-        box.innerHTML = `<div class="card text-center py-8 text-sm text-slate-400">저장된 출조 기록이 없습니다.</div>`;
+      const sortOrder = document.getElementById('logSortSelect')?.value || 'newest';
+      const speciesQuery = (document.getElementById('logSpeciesFilter')?.value || '').trim().toLowerCase();
+
+      let filtered = tripLogs.filter(log => {
+        if (!speciesQuery) return true;
+        return (log.catches || []).some(c => (c.species || '').toLowerCase().includes(speciesQuery));
+      });
+
+      filtered = filtered.slice().sort((a, b) => {
+        const dateA = a.date || '';
+        const dateB = b.date || '';
+        if (dateA !== dateB) {
+          return sortOrder === 'newest' ? dateB.localeCompare(dateA) : dateA.localeCompare(dateB);
+        }
+        return sortOrder === 'newest' ? (b.id - a.id) : (a.id - b.id);
+      });
+
+      const badge = document.getElementById('logsCountBadge');
+      if (speciesQuery) {
+        badge.textContent = `${filtered.length} / 총 ${tripLogs.length}건`;
+      } else {
+        badge.textContent = `총 ${tripLogs.length}건`;
+      }
+
+      if (!filtered.length) {
+        const emptyMsg = speciesQuery
+          ? `'${escapeHtml(speciesQuery)}' 어종과 일치하는 출조 기록이 없습니다.`
+          : '저장된 출조 기록이 없습니다.';
+        box.innerHTML = `<div class="card text-center py-8 text-sm text-slate-400">${emptyMsg}</div>`;
         return;
       }
       box.innerHTML = '';
-      tripLogs.forEach(log => {
+      filtered.forEach(log => {
         const card = document.createElement('div');
         card.className = 'card space-y-2.5';
         const titleText = log.pointName || log.address || '출조 기록';
@@ -1351,6 +1394,14 @@
         box.appendChild(card);
       });
     }
+
+    document.getElementById('logSortSelect').addEventListener('change', renderLogs);
+    document.getElementById('logSpeciesFilter').addEventListener('input', renderLogs);
+    document.getElementById('btnResetLogFilter').addEventListener('click', () => {
+      document.getElementById('logSortSelect').value = 'newest';
+      document.getElementById('logSpeciesFilter').value = '';
+      renderLogs();
+    });
 
     function loadLogToForm(log) {
       editingLogId = log.id;
