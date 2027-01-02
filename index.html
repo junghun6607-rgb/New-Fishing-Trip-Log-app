@@ -472,15 +472,19 @@
           <span id="logsCountBadge" class="text-xs font-bold text-sky-400">총 0건</span>
         </div>
 
-        <!-- 정렬 및 어종 검색 필터 -->
+        <!-- 정렬 및 어종 검색 필터 (어종 즐겨찾기 연동) -->
         <div class="card !p-3 !mb-3">
           <div class="flex items-center gap-2">
             <select id="logSortSelect" class="field-select !w-28 !py-2 !text-xs font-bold flex-shrink-0">
               <option value="newest">최신순</option>
               <option value="oldest">오래된순</option>
             </select>
-            <input type="text" id="logSpeciesFilter" class="field-input flex-1 !py-2 !text-xs"
-                   placeholder="어종 검색 (예: 어구가자미, 우럭)" />
+            <button type="button" id="logSpeciesFilterBtn"
+                    class="field-input flex-1 !py-2 !text-xs text-left flex items-center justify-between min-w-0">
+              <span id="logSpeciesFilterLabel" class="text-slate-400 truncate">어종 검색 (터치 시 선택)</span>
+              <span class="text-amber-400 text-xs ml-1 flex-shrink-0">★</span>
+            </button>
+            <input type="hidden" id="logSpeciesFilter" value="" />
             <button type="button" id="btnResetLogFilter"
                     class="px-2.5 h-[36px] rounded-xl bg-[#122138] border border-[#243959] text-slate-300 text-xs font-bold flex-shrink-0">
               초기화
@@ -1294,6 +1298,28 @@
       showToast('출조 기록이 안전하게 저장되었습니다.');
     });
 
+    /* 조과일지 어종 필터 UI 업데이트 */
+    function setLogSpeciesFilterUI(val) {
+      document.getElementById('logSpeciesFilter').value = val || '';
+      const lbl = document.getElementById('logSpeciesFilterLabel');
+      if (val) {
+        lbl.textContent = val;
+        lbl.classList.remove('text-slate-400');
+        lbl.classList.add('text-white', 'font-bold');
+      } else {
+        lbl.textContent = '어종 검색 (터치 시 선택)';
+        lbl.classList.add('text-slate-400');
+        lbl.classList.remove('text-white', 'font-bold');
+      }
+    }
+
+    document.getElementById('logSpeciesFilterBtn').addEventListener('click', () => {
+      openFavModal('species', '어종 검색 (즐겨찾기 선택)', val => {
+        setLogSpeciesFilterUI(val);
+        renderLogs();
+      });
+    });
+
     /* 조과일지 렌더링 */
     function renderLogs() {
       const box = document.getElementById('logsContainer');
@@ -1396,10 +1422,9 @@
     }
 
     document.getElementById('logSortSelect').addEventListener('change', renderLogs);
-    document.getElementById('logSpeciesFilter').addEventListener('input', renderLogs);
     document.getElementById('btnResetLogFilter').addEventListener('click', () => {
       document.getElementById('logSortSelect').value = 'newest';
-      document.getElementById('logSpeciesFilter').value = '';
+      setLogSpeciesFilterUI('');
       renderLogs();
     });
 
