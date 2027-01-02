@@ -1361,9 +1361,12 @@
         const titleText = log.pointName || log.address || '출조 기록';
         const tags = [];
         if (log.tide) tags.push(`물때: ${log.tide}`);
+        if (log.currentPct) tags.push(`물흐름: ${log.currentPct}%`);
+        if (log.currentFlow) tags.push(`조류: ${log.currentFlow}`);
         if (log.weather) tags.push(`날씨: ${log.weather}`);
         if (log.windDir || log.windSpeed) tags.push(`바람: ${[log.windDir, log.windSpeed ? log.windSpeed + 'm/s' : ''].filter(Boolean).join(' ')}`);
         if (log.waterTemp) tags.push(`수온: ${log.waterTemp}℃`);
+        if (log.waveHeight) tags.push(`파고: ${log.waveHeight}m`);
         if (log.cost) tags.push(`출조비: ${log.cost}원`);
 
         const catchesHtml = (log.catches || []).map(c => {
