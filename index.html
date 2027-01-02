@@ -630,8 +630,20 @@
   <!-- 사진 확대 뷰어 -->
   <div id="lightbox" class="lightbox">
     <button type="button" id="btnCloseLightbox"
-            class="absolute top-5 right-5 text-white text-3xl leading-none px-2">×</button>
-    <img id="lightboxImg" src="" alt="확대 사진" class="max-w-full max-h-[82vh] rounded-xl object-contain" />
+            class="absolute top-5 right-5 text-white text-3xl leading-none px-2 z-10">×</button>
+    <div id="lightboxCounter"
+         class="absolute top-6 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 text-white text-xs font-bold z-10">
+      1 / 1
+    </div>
+    <button type="button" id="btnLightboxPrev"
+            class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 border border-white/20 text-white text-xl font-bold items-center justify-center z-10">
+      ‹
+    </button>
+    <img id="lightboxImg" src="" alt="확대 사진" class="max-w-full max-h-[82vh] rounded-xl object-contain select-none" />
+    <button type="button" id="btnLightboxNext"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 border border-white/20 text-white text-xl font-bold items-center justify-center z-10">
+      ›
+    </button>
   </div>
 
   <!-- 토스트 메시지 -->
@@ -674,6 +686,9 @@
     let editingFavIndex = -1;
     let toastTimer = null;
     let idbInstance = null;
+    let lightboxPhotos = [];
+    let lightboxIndex = 0;
+    let lightboxTouchStartX = 0;
 
     const IDB_NAME = 'FishingLogAppDB';
     const IDB_STORE = 'appState';
@@ -1195,7 +1210,7 @@
           <img src="${src}" class="w-full h-full object-cover cursor-pointer" />
           <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs font-bold">×</button>
         `;
-        wrap.querySelector('img').addEventListener('click', () => openLightbox(src));
+        wrap.querySelector('img').addEventListener('click', () => openLightbox(formPhotos, idx));
         wrap.querySelector('button').addEventListener('click', () => {
           formPhotos.splice(idx, 1);
           renderPhotoPreviews();
@@ -1214,14 +1229,64 @@
       e.target.value = '';
     });
 
-    function openLightbox(src) {
-      document.getElementById('lightboxImg').src = src;
+    function updateLightboxUI() {
+      const img = document.getElementById('lightboxImg');
+      const counter = document.getElementById('lightboxCounter');
+      const prevBtn = document.getElementById('btnLightboxPrev');
+      const nextBtn = document.getElementById('btnLightboxNext');
+
+      if (!lightboxPhotos.length) return;
+      img.src = lightboxPhotos[lightboxIndex];
+      counter.textContent = `${lightboxIndex + 1} / ${lightboxPhotos.length}`;
+
+      const hasMulti = lightboxPhotos.length > 1;
+      prevBtn.classList.toggle('hidden', !hasMulti);
+      prevBtn.classList.toggle('flex', hasMulti);
+      nextBtn.classList.toggle('hidden', !hasMulti);
+      nextBtn.classList.toggle('flex', hasMulti);
+      counter.classList.toggle('hidden', !hasMulti);
+    }
+
+    function openLightbox(photosOrSrc, startIdx = 0) {
+      if (Array.isArray(photosOrSrc)) {
+        lightboxPhotos = photosOrSrc;
+        lightboxIndex = Math.max(0, Math.min(startIdx, lightboxPhotos.length - 1));
+      } else {
+        lightboxPhotos = [photosOrSrc];
+        lightboxIndex = 0;
+      }
+      updateLightboxUI();
       document.getElementById('lightbox').classList.add('open');
     }
+
+    function moveLightbox(step) {
+      if (lightboxPhotos.length <= 1) return;
+      lightboxIndex = (lightboxIndex + step + lightboxPhotos.length) % lightboxPhotos.length;
+      updateLightboxUI();
+    }
+
+    document.getElementById('btnLightboxPrev').addEventListener('click', e => {
+      e.stopPropagation();
+      moveLightbox(-1);
+    });
+    document.getElementById('btnLightboxNext').addEventListener('click', e => {
+      e.stopPropagation();
+      moveLightbox(1);
+    });
     document.getElementById('btnCloseLightbox').addEventListener('click', () => document.getElementById('lightbox').classList.remove('open'));
     document.getElementById('lightbox').addEventListener('click', e => {
       if (e.target.id === 'lightbox') document.getElementById('lightbox').classList.remove('open');
     });
+    document.getElementById('lightbox').addEventListener('touchstart', e => {
+      lightboxTouchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    document.getElementById('lightbox').addEventListener('touchend', e => {
+      if (lightboxPhotos.length <= 1) return;
+      const diffX = e.changedTouches[0].clientX - lightboxTouchStartX;
+      if (Math.abs(diffX) > 45) {
+        moveLightbox(diffX < 0 ? 1 : -1);
+      }
+    }, { passive: true });
 
     /* 폼 초기화 */
     function resetRecordForm() {
@@ -1390,7 +1455,7 @@
         `).join('');
 
         const photosHtml = (log.photos || []).length
-          ? `<div class="grid grid-cols-3 gap-2">${log.photos.map(p => `<img src="${p}" class="log-thumb w-full aspect-square object-cover rounded-lg border border-[#223554] cursor-pointer" />`).join('')}</div>`
+          ? `<div class="grid grid-cols-3 gap-2">${log.photos.map((p, pIdx) => `<img src="${p}" data-idx="${pIdx}" class="log-thumb w-full aspect-square object-cover rounded-lg border border-[#223554] cursor-pointer" />`).join('')}</div>`
           : '';
 
         card.innerHTML = `
@@ -1412,7 +1477,9 @@
           ${log.memo ? `<div class="sub-card text-xs text-slate-200 whitespace-pre-wrap">${escapeHtml(log.memo)}</div>` : ''}
         `;
 
-        card.querySelectorAll('.log-thumb').forEach(img => img.addEventListener('click', () => openLightbox(img.src)));
+        card.querySelectorAll('.log-thumb').forEach(img => {
+          img.addEventListener('click', () => openLightbox(log.photos, Number(img.dataset.idx) || 0));
+        });
         card.querySelector('.btn-edit-log').addEventListener('click', () => loadLogToForm(log));
         card.querySelector('.btn-del-log').addEventListener('click', async () => {
           tripLogs = tripLogs.filter(x => x.id !== log.id);
