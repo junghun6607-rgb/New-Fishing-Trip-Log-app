@@ -423,7 +423,7 @@
       <span id="viewerCounter" class="text-sm font-semibold text-slate-200">1 / 1</span>
       <button type="button" onclick="closePhotoViewer()" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-lg">✕</button>
     </div>
-    <div class="relative w-full max-w-lg flex-1 flex items-center justify-center overflow-hidden" id="viewerTouchArea">
+    <div class="relative w-full max-w-lg flex-1 flex items-center justify-center overflow-hidden" id="viewerTouchArea" style="touch-action: pan-y;">
       <button type="button" onclick="stepPhotoViewer(-1)" class="absolute left-2 z-10 w-10 h-10 rounded-full bg-black/50 text-white text-2xl flex items-center justify-center">‹</button>
       <img id="viewerImg" src="" alt="확대 사진" class="max-w-full max-h-[75vh] object-contain rounded-xl select-none" />
       <button type="button" onclick="stepPhotoViewer(1)" class="absolute right-2 z-10 w-10 h-10 rounded-full bg-black/50 text-white text-2xl flex items-center justify-center">›</button>
@@ -780,8 +780,9 @@
     function removeFormPhoto(i) { formPhotos.splice(i, 1); renderFormPhotos(); saveDraft(); }
 
     // ==================== 사진 확대 뷰어 (스와이프) ====================
-    function openLogPhotoViewer(logId, idx) {
-      const log = state.logs.find((l) => l.id === logId);
+    function openLogPhotoViewer(logId, logIdx, idx) {
+      let log = state.logs.find((l) => String(l.id) === String(logId));
+      if (!log && typeof logIdx === 'number') log = state.logs[logIdx];
       if (!log || !Array.isArray(log.photos) || !log.photos.length) return;
       openPhotoViewer(log.photos, idx);
     }
@@ -809,7 +810,7 @@
       area.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
       area.addEventListener('touchend', (e) => {
         const diff = e.changedTouches[0].clientX - touchStartX;
-        if (Math.abs(diff) > 40) stepPhotoViewer(diff < 0 ? 1 : -1);
+        if (Math.abs(diff) > 30) stepPhotoViewer(diff < 0 ? 1 : -1);
       }, { passive: true });
     }
 
@@ -934,7 +935,7 @@
     async function saveTripRecord() {
       const data = collectFormData();
       if (editingLogId) {
-        const idx = state.logs.findIndex((l) => l.id === editingLogId);
+        const idx = state.logs.findIndex((l) => String(l.id) === String(editingLogId));
         if (idx !== -1) state.logs[idx] = { ...data, id: editingLogId };
         showToast('조과일지가 수정되었습니다.');
       } else {
@@ -977,7 +978,7 @@
         return;
       }
 
-      container.innerHTML = list.map((log) => {
+      container.innerHTML = list.map((log, logIdx) => {
         const title = log.pointName || log.address || '출조 기록';
         const dur = calcDurationLabel(log.start, log.end);
         const badges = [];
@@ -1015,11 +1016,12 @@
           `;
         }).join('');
 
-        const photosJson = escapeAttr(JSON.stringify(log.photos || []));
+        const origIdx = state.logs.indexOf(log);
+        const safeId = escapeAttr(String(log.id ?? ''));
         const photoHtml = (log.photos || []).length ? `
           <div class="grid grid-cols-3 gap-2">
             ${log.photos.map((p, idx) => `
-              <img src="${p}" class="w-full aspect-square object-cover rounded-xl border border-[#243b55] cursor-pointer" onclick="openLogPhotoViewer('${log.id}', ${idx})" />
+              <img src="${p}" class="w-full aspect-square object-cover rounded-xl border border-[#243b55] cursor-pointer" onclick="openLogPhotoViewer('${safeId}', ${origIdx}, ${idx})" />
             `).join('')}
           </div>
         ` : '';
@@ -1033,8 +1035,8 @@
                 <div class="text-xs text-slate-400 mt-0.5">🕒 ${escapeHtml(log.start || '')}~${escapeHtml(log.end || '')} <span class="text-sky-400 font-semibold">${dur}</span></div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="editLog('${log.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-semibold">수정</button>
-                <button type="button" onclick="deleteLog('${log.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-semibold">삭제</button>
+                <button type="button" onclick="editLog('${safeId}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-semibold">수정</button>
+                <button type="button" onclick="deleteLog('${safeId}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-semibold">삭제</button>
               </div>
             </div>
 
@@ -1056,7 +1058,7 @@
     }
 
     function editLog(id) {
-      const log = state.logs.find((l) => l.id === id);
+      const log = state.logs.find((l) => String(l.id) === String(id));
       if (!log) return;
       editingLogId = id;
       document.getElementById('formHeaderTitle').textContent = '출조 기록 수정';
@@ -1067,7 +1069,7 @@
 
     function deleteLog(id) {
       showConfirm('이 출조 기록을 삭제할까요?', async () => {
-        state.logs = state.logs.filter((l) => l.id !== id);
+        state.logs = state.logs.filter((l) => String(l.id) !== String(id));
         await persistState();
         renderLogs();
         updateStats();
@@ -1262,27 +1264,18 @@
           const parsed = JSON.parse(rawText);
           let restoredLogs = null;
 
-          // 1) 최상위가 배열인 경우
           if (Array.isArray(parsed)) {
             restoredLogs = parsed;
           } else if (parsed && typeof parsed === 'object') {
-            // 2) 자주 쓰이는 키 이름 우선 탐색
             const directCandidates = [
-              parsed.logs,
-              parsed.records,
-              parsed.fishingLogs,
-              parsed.trips,
-              parsed.entries,
-              parsed.diaries,
-              parsed.items,
-              parsed.data,
+              parsed.logs, parsed.records, parsed.fishingLogs, parsed.trips,
+              parsed.entries, parsed.diaries, parsed.items, parsed.data,
               parsed.state && parsed.state.logs,
               parsed.data && parsed.data.logs,
               parsed.payload && parsed.payload.logs
             ];
             restoredLogs = directCandidates.find((c) => Array.isArray(c)) || null;
 
-            // 3) 객체 안의 모든 키를 훑어 출조 기록 형태(date, catches, memo, pointName 등)를 가진 배열 자동 탐색
             if (!restoredLogs) {
               for (const key of Object.keys(parsed)) {
                 const val = parsed[key];
@@ -1296,7 +1289,6 @@
               }
             }
 
-            // 4) 여전히 못 찾았을 때: 객체 안의 가장 큰 객체 배열 선택
             if (!restoredLogs) {
               let biggest = null;
               for (const key of Object.keys(parsed)) {
@@ -1328,10 +1320,10 @@
             switchTab('log');
           } else {
             const keys = parsed && typeof parsed === 'object' ? Object.keys(parsed).slice(0, 6).join(', ') : typeof parsed;
-            alert(`지원하지 않는 백업 파일 형식입니다.\n파일 내부 키: ${keys}`);
+            showToast(`지원하지 않는 백업 파일입니다. (${keys})`);
           }
         } catch (err) {
-          alert('파일을 읽지 못했습니다. JSON 형식 오류: ' + (err?.message || err));
+          showToast('JSON 형식 오류: ' + (err?.message || err));
         }
       };
       reader.onerror = () => showToast('파일 읽기 오류가 발생했습니다.');
