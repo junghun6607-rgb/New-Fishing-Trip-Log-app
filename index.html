@@ -1028,6 +1028,21 @@
           .filter(c => c.lure && c.lure.trim())
           .map(c => `<div class="text-[11px] text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-lg px-2.5 py-1.5 leading-snug"><span class="text-amber-400 font-semibold">${c.species ? escapeHtml(c.species) + ' 채비' : '채비'}:</span> ${escapeHtml(c.lure.trim())}</div>`)
           .join('');
+        const youtubeDetails = (log.youtubeRefs || [])
+          .filter(y => (y.youtuber && y.youtuber.trim()) || (y.url && y.url.trim()))
+          .map(y => {
+            const name = (y.youtuber || '').trim();
+            const rawUrl = (y.url || '').trim();
+            const href = rawUrl ? (rawUrl.startsWith('http') ? rawUrl : 'https://' + rawUrl) : '';
+            return `<div class="flex items-center justify-between gap-2 text-[11px] text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-lg px-2.5 py-1.5">
+              <div class="min-w-0 flex-1 truncate">
+                <span class="text-rose-400 font-semibold">▶ ${name ? escapeHtml(name) : '참고 영상'}</span>
+                ${rawUrl ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="ml-1.5 text-sky-400 underline break-all">${escapeHtml(rawUrl)}</a>` : ''}
+              </div>
+              ${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-100 font-semibold whitespace-nowrap">열기</a>` : ''}
+            </div>`;
+          })
+          .join('');
         const photosHtml = (log.photos || []).length
           ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${log.photos.map((p, pIdx) => `<img src="${p}" data-zoom-log="${escapeHtml(log.id)}" data-zoom-idx="${pIdx}" class="w-full h-20 object-cover rounded-lg border border-slate-700 cursor-pointer active:opacity-80" alt="조과 사진" />`).join('')}</div>`
           : '';
@@ -1065,6 +1080,7 @@
             ${metaChips ? `<div class="flex flex-wrap gap-1.5">${metaChips}</div>` : ''}
             ${catchBadges ? `<div class="flex flex-wrap gap-1.5">${catchBadges}</div>` : ''}
             ${lureDetails ? `<div class="space-y-1">${lureDetails}</div>` : ''}
+            ${youtubeDetails ? `<div class="space-y-1">${youtubeDetails}</div>` : ''}
             ${log.memo ? `<p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed pt-1 border-t border-slate-800/80">${escapeHtml(log.memo)}</p>` : ''}
             ${photosHtml}
           </div>`;
