@@ -1237,17 +1237,55 @@
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
+          const rawText = String(ev.target.result || '').replace(/^\uFEFF/, '').trim();
+          const parsed = JSON.parse(rawText);
           let restoredLogs = null;
 
+          // 1) 최상위가 배열인 경우
           if (Array.isArray(parsed)) {
             restoredLogs = parsed;
           } else if (parsed && typeof parsed === 'object') {
-            if (Array.isArray(parsed.logs)) restoredLogs = parsed.logs;
-            else if (Array.isArray(parsed.records)) restoredLogs = parsed.records;
-            else if (Array.isArray(parsed.fishingLogs)) restoredLogs = parsed.fishingLogs;
-            else if (Array.isArray(parsed.data)) restoredLogs = parsed.data;
-            else if (parsed.state && Array.isArray(parsed.state.logs)) restoredLogs = parsed.state.logs;
+            // 2) 자주 쓰이는 키 이름 우선 탐색
+            const directCandidates = [
+              parsed.logs,
+              parsed.records,
+              parsed.fishingLogs,
+              parsed.trips,
+              parsed.entries,
+              parsed.diaries,
+              parsed.items,
+              parsed.data,
+              parsed.state && parsed.state.logs,
+              parsed.data && parsed.data.logs,
+              parsed.payload && parsed.payload.logs
+            ];
+            restoredLogs = directCandidates.find((c) => Array.isArray(c)) || null;
+
+            // 3) 객체 안의 모든 키를 훑어 출조 기록 형태(date, catches, memo, pointName 등)를 가진 배열 자동 탐색
+            if (!restoredLogs) {
+              for (const key of Object.keys(parsed)) {
+                const val = parsed[key];
+                if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'object' && val[0] !== null) {
+                  const sample = val[0];
+                  if ('date' in sample || 'catches' in sample || 'memo' in sample || 'pointName' in sample || 'address' in sample || 'tide' in sample) {
+                    restoredLogs = val;
+                    break;
+                  }
+                }
+              }
+            }
+
+            // 4) 여전히 못 찾았을 때: 객체 안의 가장 큰 객체 배열 선택
+            if (!restoredLogs) {
+              let biggest = null;
+              for (const key of Object.keys(parsed)) {
+                const val = parsed[key];
+                if (Array.isArray(val) && (val.length === 0 || (typeof val[0] === 'object' && val[0] !== null))) {
+                  if (!biggest || val.length > biggest.length) biggest = val;
+                }
+              }
+              if (biggest) restoredLogs = biggest;
+            }
           }
 
           if (restoredLogs !== null) {
@@ -1268,10 +1306,11 @@
             showToast(`복원 완료! (총 ${restoredLogs.length}건)`);
             switchTab('log');
           } else {
-            showToast('지원하지 않는 백업 파일 형식입니다.');
+            const keys = parsed && typeof parsed === 'object' ? Object.keys(parsed).slice(0, 6).join(', ') : typeof parsed;
+            alert(`지원하지 않는 백업 파일 형식입니다.\n파일 내부 키: ${keys}`);
           }
         } catch (err) {
-          showToast('파일을 읽지 못했습니다. JSON 파일인지 확인해주세요.');
+          alert('파일을 읽지 못했습니다. JSON 형식 오류: ' + (err?.message || err));
         }
       };
       reader.onerror = () => showToast('파일 읽기 오류가 발생했습니다.');
