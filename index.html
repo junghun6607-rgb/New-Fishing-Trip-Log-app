@@ -211,12 +211,11 @@
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">조류 흐름</label>
-            <select id="recCurrent" class="app-input w-full px-3 py-2.5 text-sm" onchange="saveDraft()">
-              <option value="">선택</option>
-              <option value="들물">들물</option><option value="초들물">초들물</option><option value="중들물">중들물</option><option value="끝들물">끝들물</option>
-              <option value="날물">날물</option><option value="초날물">초날물</option><option value="중날물">중날물</option><option value="끝날물">끝날물</option>
-              <option value="정조">정조</option>
-            </select>
+            <button type="button" id="recCurrentBtn" onclick="openFavModal('current', 'recCurrent')" class="app-input w-full px-3 py-2.5 text-sm text-left flex items-center justify-between">
+              <span id="recCurrentText" class="text-slate-400">선택</span>
+              <span class="text-amber-400 text-xs">★</span>
+            </button>
+            <input type="hidden" id="recCurrent" value="" />
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">날씨</label>
@@ -504,6 +503,7 @@
         genre: ['선상', '워킹', '갯바위', '방파제'],
         address: [],
         point: [],
+        current: ['들물', '초들물', '중들물', '끝들물', '날물', '초날물', '중날물', '끝날물', '정조'],
         weather: ['맑음', '구름조금', '흐림', '비', '소나기', '안개', '눈', '바람/강']
       },
       rigs: {
@@ -852,7 +852,7 @@
       document.getElementById('recPointName').value = d.pointName || '';
       formVideos = Array.isArray(d.videos) && d.videos.length ? d.videos : [{ nickname: '', url: '' }];
       document.getElementById('recWindDir').value = d.windDir || '';
-      document.getElementById('recCurrent').value = d.current || '';
+      setCurrentValue(d.current || '');
       setWeatherValue(d.weather || '');
       document.getElementById('recWindSpeed').value = d.windSpeed || '';
       document.getElementById('recWaterTemp').value = d.waterTemp || '';
@@ -894,16 +894,16 @@
         videos: [{ nickname: '', url: '' }],
         catches: [{ species: '', count: 1, size: '', unit: 'cm', rig: '' }],
         photos: []
-      });
-      state.draft = null;
-      if (!skipPersist) persistState();
-    }
-
-    function resetFormWithConfirm() {
-      showConfirm('작성 중인 내용을 초기화하고 새 출조 기록을 작성할까요?', () => {
-        resetForm();
-        showToast('초기화되었습니다.');
-      });
+    function setCurrentValue(val) {
+      document.getElementById('recCurrent').value = val;
+      const txt = document.getElementById('recCurrentText');
+      if (val) {
+        txt.textContent = val;
+        txt.className = 'text-white font-medium';
+      } else {
+        txt.textContent = '선택';
+        txt.className = 'text-slate-400';
+      }
     }
 
     function setWeatherValue(val) {
@@ -1108,6 +1108,7 @@
         genre: '낚시 장르 즐겨찾기',
         address: '출조지 주소 즐겨찾기',
         point: '출조지 명칭 즐겨찾기',
+        current: '조류흐름 항목 선택/관리',
         weather: '날씨 항목 선택/관리'
       };
       document.getElementById('favModalTitle').textContent = titles[category] || '즐겨찾기 선택';
@@ -1179,7 +1180,10 @@
     }
     function selectFavItem(idx) {
       const val = state.favs[currentFavCategory][idx];
-      if (currentFavTarget === 'recWeather') {
+      if (currentFavTarget === 'recCurrent') {
+        setCurrentValue(val);
+        saveDraft();
+      } else if (currentFavTarget === 'recWeather') {
         setWeatherValue(val);
         saveDraft();
       } else if (currentFavTarget === 'rigSpeciesSelect') {
