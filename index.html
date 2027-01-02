@@ -148,17 +148,15 @@
 
       <!-- 낚시 장르 & 출조비 -->
       <div class="card p-4 space-y-3">
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-sm font-bold text-white">낚시 장르</span>
-            <span class="text-xs text-slate-400">입력란 터치 시 즐겨찾기 선택</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="recGenre" type="text" placeholder="예: 서프 루어, 쇼어지깅, 에깅, 갈치 선상" class="input-base flex-1 px-3.5 py-2.5 text-sm min-w-0" />
-            <button id="btnFavGenre" type="button" title="즐겨찾기 선택/추가" class="w-11 h-11 shrink-0 rounded-xl bg-[#13253c] border border-[#264161] flex items-center justify-center text-amber-400 text-lg active:scale-95 transition">
-              ★
-            </button>
-          </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-bold text-white">낚시 장르</span>
+          <span class="text-xs text-slate-400">입력란 터치 시 즐겨찾기 선택</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="recGenre" type="text" placeholder="예: 선상, 워킹, 찌낚시, 서프루어" class="input-base flex-1 px-3.5 py-2.5 text-sm min-w-0" />
+          <button id="btnFavGenre" type="button" title="낚시 장르 즐겨찾기" class="w-11 h-11 shrink-0 rounded-xl bg-[#13253c] border border-[#264161] flex items-center justify-center text-amber-400 text-lg active:scale-95 transition">
+            ★
+          </button>
         </div>
         <div class="flex items-center gap-2 pt-1">
           <label for="recFee" class="text-sm font-bold text-white shrink-0">출조비:</label>
@@ -231,12 +229,12 @@
             </select>
           </div>
           <div>
-            <label for="recWeather" class="block text-xs text-slate-300 mb-1">날씨</label>
-            <select id="recWeather" class="input-base w-full px-3 py-2.5 text-sm">
-              <option value="">선택</option>
-              <option>맑음</option><option>구름조금</option><option>흐림</option>
-              <option>비</option><option>소나기</option><option>안개</option><option>눈</option>
-            </select>
+            <label for="recWeatherBtn" class="block text-xs text-slate-300 mb-1">날씨</label>
+            <input id="recWeather" type="hidden" value="" />
+            <button id="recWeatherBtn" type="button" class="input-base w-full px-3 py-2.5 text-sm text-left flex items-center justify-between">
+              <span id="recWeatherText" class="text-slate-400">선택</span>
+              <span class="text-xs text-slate-400">▼</span>
+            </button>
           </div>
           <div>
             <label for="recWindSpeed" class="block text-xs text-slate-300 mb-1">풍속(m/s)</label>
@@ -342,11 +340,11 @@
     <section id="tabSettings" class="hidden space-y-4">
       <div class="flex items-center justify-between px-1">
         <h2 class="text-lg font-bold text-white">내 정보·관리</h2>
-        <span class="text-xs text-slate-400">데이터 백업 및 관리</span>
+        <span class="text-xs text-slate-400">통계 · 백업 · 복원</span>
       </div>
 
       <div class="card p-4 space-y-3">
-        <h3 class="text-sm font-bold text-white">저장 현황</h3>
+        <h3 class="text-sm font-bold text-white">저장 현황 및 누적 통계</h3>
         <div class="grid grid-cols-2 gap-2.5 text-center">
           <div class="bg-[#091525] border border-[#213652] rounded-xl p-3">
             <div class="text-xs text-slate-400">조과일지</div>
@@ -356,6 +354,14 @@
             <div class="text-xs text-slate-400">등록 어종</div>
             <div id="statSpeciesCount" class="text-lg font-bold text-amber-400 mt-0.5">0종</div>
           </div>
+          <div class="bg-[#091525] border border-[#213652] rounded-xl p-3">
+            <div class="text-xs text-slate-400">총 조과 마릿수</div>
+            <div id="statTotalCatch" class="text-lg font-bold text-emerald-400 mt-0.5">0수</div>
+          </div>
+          <div class="bg-[#091525] border border-[#213652] rounded-xl p-3">
+            <div class="text-xs text-slate-400">누적 출조비</div>
+            <div id="statTotalFee" class="text-lg font-bold text-violet-300 mt-0.5">0원</div>
+          </div>
         </div>
       </div>
 
@@ -363,6 +369,13 @@
         <h3 class="text-sm font-bold text-white">데이터 관리</h3>
         <button id="btnExportBackup" type="button" class="w-full py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/50 text-sky-300 text-sm font-semibold active:scale-95 transition">
           JSON 백업 내보내기
+        </button>
+        <label class="block w-full py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-sm font-semibold text-center cursor-pointer active:scale-95 transition">
+          JSON 백업 불러오기 (복원)
+          <input id="inputImportBackup" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btnExportCsv" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm font-semibold active:scale-95 transition">
+          CSV(엑셀) 내보내기
         </button>
         <button id="btnClearAllLogs" type="button" class="w-full py-2.5 rounded-xl bg-[#1a293d] border border-[#2c425f] text-rose-400 text-sm font-semibold active:scale-95 transition">
           조과일지 전체 삭제
@@ -447,6 +460,7 @@
       genres: 'fishing_fav_genres_v1',
       addresses: 'fishing_fav_addresses_v1',
       points: 'fishing_fav_points_v1',
+      weathers: 'fishing_fav_weathers_v1',
       prep: 'fishing_prep_data_v1',
       logs: 'fishing_trip_logs_v2'
     };
@@ -455,13 +469,15 @@
       species: ['쭈꾸미', '갑오징어', '우럭', '광어', '어구가자미', '참가자미', '삼치', '농어'],
       genres: ['선상', '워킹', '찌낚시', '서프루어', '좌대낚시', '종선/섬', '출조버스'],
       addresses: ['공현진항', '인천 연안부두', '오천항', '대천항'],
-      points: ['공현진/창명호', '소무의도 갯바위 포인트', '영흥도 농어 포인트']
+      points: ['공현진/창명호', '소무의도 갯바위 포인트', '영흥도 농어 포인트'],
+      weathers: ['맑음', '구름조금', '흐림', '비', '소나기', '안개', '눈']
     };
 
     let favSpecies = [];
     let favGenres = [];
     let favAddresses = [];
     let favPoints = [];
+    let favWeathers = [];
     let prepData = {};
     let tripLogs = [];
 
@@ -472,7 +488,7 @@
     let formVideos = [];
     let formPhotos = [];
 
-    let modalMode = 'prepSpecies'; // 'prepSpecies' | 'catchSpecies' | 'genre' | 'address' | 'point'
+    let modalMode = 'prepSpecies'; // 'prepSpecies' | 'catchSpecies' | 'genre' | 'address' | 'point' | 'weather'
     let modalTargetIdx = -1;
     let modalEditingIdx = -1;
 
@@ -503,6 +519,9 @@
         const pt = JSON.parse(localStorage.getItem(KEYS.points) || 'null');
         favPoints = Array.isArray(pt) && pt.length ? pt : [...DEFAULTS.points];
 
+        const wt = JSON.parse(localStorage.getItem(KEYS.weathers) || 'null');
+        favWeathers = Array.isArray(wt) && wt.length ? wt : [...DEFAULTS.weathers];
+
         const pr = JSON.parse(localStorage.getItem(KEYS.prep) || 'null');
         prepData = pr && typeof pr === 'object' ? pr : {};
 
@@ -513,6 +532,7 @@
         favGenres = [...DEFAULTS.genres];
         favAddresses = [...DEFAULTS.addresses];
         favPoints = [...DEFAULTS.points];
+        favWeathers = [...DEFAULTS.weathers];
         prepData = {};
         tripLogs = [];
       }
@@ -526,10 +546,23 @@
         localStorage.setItem(KEYS.genres, JSON.stringify(favGenres));
         localStorage.setItem(KEYS.addresses, JSON.stringify(favAddresses));
         localStorage.setItem(KEYS.points, JSON.stringify(favPoints));
+        localStorage.setItem(KEYS.weathers, JSON.stringify(favWeathers));
         localStorage.setItem(KEYS.prep, JSON.stringify(prepData));
         localStorage.setItem(KEYS.logs, JSON.stringify(tripLogs));
       } catch (e) {
         showToast('저장 공간이 부족합니다. 사진 용량을 줄여주세요.');
+      }
+    }
+
+    function setWeatherValue(val) {
+      document.getElementById('recWeather').value = val || '';
+      const textEl = document.getElementById('recWeatherText');
+      if (val) {
+        textEl.textContent = val;
+        textEl.className = 'text-white';
+      } else {
+        textEl.textContent = '선택';
+        textEl.className = 'text-slate-400';
       }
     }
 
@@ -612,7 +645,7 @@
       document.getElementById('recTitle').value = '';
       document.getElementById('recWindDir').value = '';
       document.getElementById('recCurrent').value = '';
-      document.getElementById('recWeather').value = '';
+      setWeatherValue('');
       document.getElementById('recWindSpeed').value = '';
       document.getElementById('recWaterTemp').value = '';
       document.getElementById('recWave').value = '';
@@ -652,9 +685,12 @@
             </div>
             <div>
               <div class="text-xs text-slate-400 mb-1">최대 크기</div>
-              <div class="flex items-center gap-1">
-                <input type="text" data-sz="${idx}" value="${c.size || ''}" placeholder="예: 6" class="input-base flex-1 h-9 px-2 text-sm min-w-0" />
-                <button type="button" data-unit="${idx}" class="px-2.5 h-9 rounded-lg bg-sky-500 text-white text-xs font-bold shrink-0">${c.unit || 'cm'}</button>
+              <div class="flex items-center gap-1.5">
+                <input type="text" data-sz="${idx}" value="${c.size || ''}" placeholder="예: 6" class="input-base flex-1 h-9 px-2.5 text-sm min-w-0" />
+                <div class="flex items-center rounded-lg overflow-hidden border border-[#264161] bg-[#091525] h-9 shrink-0">
+                  <button type="button" data-unit-cm="${idx}" class="w-10 h-full text-xs font-bold transition ${(c.unit || 'cm') === 'cm' ? 'bg-sky-500 text-white' : 'text-slate-400 hover:text-white'}">cm</button>
+                  <button type="button" data-unit-kg="${idx}" class="w-10 h-full text-xs font-bold transition ${c.unit === 'kg' ? 'bg-sky-500 text-white' : 'text-slate-400 hover:text-white'}">kg</button>
+                </div>
               </div>
             </div>
           </div>
@@ -672,7 +708,8 @@
           e.target.value = digits;
         });
         box.querySelector('[data-sz]').addEventListener('input', e => c.size = e.target.value);
-        box.querySelector('[data-unit]').addEventListener('click', () => { c.unit = c.unit === 'kg' ? 'cm' : 'kg'; renderCatchRows(); });
+        box.querySelector('[data-unit-cm]').addEventListener('click', () => { c.unit = 'cm'; renderCatchRows(); });
+        box.querySelector('[data-unit-kg]').addEventListener('click', () => { c.unit = 'kg'; renderCatchRows(); });
         box.querySelector('[data-lure]').addEventListener('input', e => c.lure = e.target.value);
         container.appendChild(box);
       });
@@ -830,7 +867,7 @@
       document.getElementById('recTitle').value = log.title || '';
       document.getElementById('recWindDir').value = log.windDir || '';
       document.getElementById('recCurrent').value = log.current || '';
-      document.getElementById('recWeather').value = log.weather || '';
+      setWeatherValue(log.weather || '');
       document.getElementById('recWindSpeed').value = log.windSpeed || '';
       document.getElementById('recWaterTemp').value = log.waterTemp || '';
       document.getElementById('recWave').value = log.wave || '';
@@ -902,6 +939,7 @@
       if (modalMode === 'genre') return favGenres;
       if (modalMode === 'address') return favAddresses;
       if (modalMode === 'point') return favPoints;
+      if (modalMode === 'weather') return favWeathers;
       return favSpecies;
     }
 
@@ -914,7 +952,8 @@
         catchSpecies: '어종 즐겨찾기 선택',
         genre: '낚시 장르 선택',
         address: '출조지 주소 즐겨찾기',
-        point: '출조지 명칭 즐겨찾기'
+        point: '출조지 명칭 즐겨찾기',
+        weather: '날씨 선택'
       };
       document.getElementById('favModalTitle').textContent = titles[mode] || '즐겨찾기 선택';
       document.getElementById('favNewInput').value = '';
@@ -957,6 +996,8 @@
                 delete prepData[item];
                 if (currentPrepSpecies === item) currentPrepSpecies = val;
                 renderPrep();
+              } else if (modalMode === 'weather' && document.getElementById('recWeather').value === item) {
+                setWeatherValue(val);
               }
               saveAll();
             }
@@ -990,6 +1031,8 @@
               document.getElementById('recAddress').value = item;
             } else if (modalMode === 'point') {
               document.getElementById('recTitle').value = item;
+            } else if (modalMode === 'weather') {
+              setWeatherValue(item);
             }
             saveAll();
             closeFavModal();
@@ -1014,6 +1057,8 @@
             if ((modalMode === 'prepSpecies' || modalMode === 'catchSpecies') && currentPrepSpecies === item) {
               currentPrepSpecies = favSpecies[0];
               renderPrep();
+            } else if (modalMode === 'weather' && document.getElementById('recWeather').value === item) {
+              setWeatherValue('');
             }
             saveAll();
             renderFavModalList();
@@ -1057,6 +1102,19 @@
     function renderSettings() {
       document.getElementById('statLogCount').textContent = `${tripLogs.length}건`;
       document.getElementById('statSpeciesCount').textContent = `${favSpecies.length}종`;
+
+      let totalCatch = 0;
+      let totalFee = 0;
+      tripLogs.forEach(log => {
+        const feeNum = parseInt(String(log.fee || '').replace(/[^0-9]/g, ''), 10);
+        if (!Number.isNaN(feeNum)) totalFee += feeNum;
+        (log.catches || []).forEach(c => {
+          totalCatch += parseInt(c.count, 10) || 0;
+        });
+      });
+
+      document.getElementById('statTotalCatch').textContent = `${totalCatch.toLocaleString('ko-KR')}수`;
+      document.getElementById('statTotalFee').textContent = `${totalFee.toLocaleString('ko-KR')}원`;
     }
 
     // 이벤트 연결
@@ -1071,6 +1129,7 @@
     document.getElementById('btnFavGenre').addEventListener('click', () => openFavModal('genre'));
     document.getElementById('btnFavAddress').addEventListener('click', () => openFavModal('address'));
     document.getElementById('btnFavPointName').addEventListener('click', () => openFavModal('point'));
+    document.getElementById('recWeatherBtn').addEventListener('click', () => openFavModal('weather'));
     document.getElementById('btnOpenPrepSpeciesInput').addEventListener('click', () => openFavModal('prepSpecies'));
     document.getElementById('btnOpenPrepSpeciesStar').addEventListener('click', () => openFavModal('prepSpecies'));
     document.getElementById('btnCloseFavModal').addEventListener('click', closeFavModal);
@@ -1182,7 +1241,7 @@
     }, { passive: true });
 
     document.getElementById('btnExportBackup').addEventListener('click', () => {
-      const payload = { favSpecies, favGenres, favAddresses, favPoints, prepData, tripLogs };
+      const payload = { favSpecies, favGenres, favAddresses, favPoints, favWeathers, prepData, tripLogs };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1191,6 +1250,58 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('백업 파일이 다운로드되었습니다.');
+    });
+
+    document.getElementById('inputImportBackup').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.favSpecies) && data.favSpecies.length) favSpecies = data.favSpecies;
+          if (Array.isArray(data.favGenres) && data.favGenres.length) favGenres = data.favGenres;
+          if (Array.isArray(data.favAddresses) && data.favAddresses.length) favAddresses = data.favAddresses;
+          if (Array.isArray(data.favPoints) && data.favPoints.length) favPoints = data.favPoints;
+          if (Array.isArray(data.favWeathers) && data.favWeathers.length) favWeathers = data.favWeathers;
+          if (data.prepData && typeof data.prepData === 'object') prepData = data.prepData;
+          if (Array.isArray(data.tripLogs)) tripLogs = data.tripLogs;
+          currentPrepSpecies = favSpecies[0];
+          ensurePrepEntry(currentPrepSpecies);
+          saveAll();
+          renderSettings();
+          renderPrep();
+          showToast('백업 데이터가 복원되었습니다.');
+        } catch (err) {
+          showToast('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      if (!tripLogs.length) return showToast('내보낼 조과일지가 없습니다.');
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['날짜', '출조지명칭', '장르', '출조비(원)', '시작시간', '종료시간', '주소', '물때', '날씨', '풍향', '조과요약', '메모'];
+      const rows = tripLogs.map(log => {
+        const catchSummary = (log.catches || [])
+          .map(c => `${c.species || '어종'} ${c.count || 0}수${c.size ? `(${c.size}${c.unit || 'cm'})` : ''}`)
+          .join(' / ');
+        return [
+          log.date, log.title, log.genre, log.fee, log.startTime, log.endTime,
+          log.address, log.tide, log.weather, log.windDir, catchSummary, log.memo
+        ].map(esc).join(',');
+      });
+      const csv = '\uFEFF' + [header.map(esc).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'fishing-log-export.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV(엑셀) 파일이 다운로드되었습니다.');
     });
 
     document.getElementById('btnClearAllLogs').addEventListener('click', () => {
