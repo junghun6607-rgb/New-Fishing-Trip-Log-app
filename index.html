@@ -780,6 +780,11 @@
     function removeFormPhoto(i) { formPhotos.splice(i, 1); renderFormPhotos(); saveDraft(); }
 
     // ==================== 사진 확대 뷰어 (스와이프) ====================
+    function openLogPhotoViewer(logId, idx) {
+      const log = state.logs.find((l) => l.id === logId);
+      if (!log || !Array.isArray(log.photos) || !log.photos.length) return;
+      openPhotoViewer(log.photos, idx);
+    }
     function openPhotoViewer(photos, idx) {
       if (!photos || !photos.length) return;
       viewerPhotos = photos;
@@ -1002,7 +1007,7 @@
         const photoHtml = (log.photos || []).length ? `
           <div class="grid grid-cols-3 gap-2">
             ${log.photos.map((p, idx) => `
-              <img src="${p}" class="w-full aspect-square object-cover rounded-xl border border-[#243b55] cursor-pointer" onclick="openPhotoViewer(JSON.parse(this.parentElement.dataset.photos), ${idx})" />
+              <img src="${p}" class="w-full aspect-square object-cover rounded-xl border border-[#243b55] cursor-pointer" onclick="openLogPhotoViewer('${log.id}', ${idx})" />
             `).join('')}
           </div>
         ` : '';
@@ -1031,7 +1036,7 @@
               </div>
             ` : ''}
 
-            ${photoHtml ? `<div data-photos="${photosJson}">${photoHtml}</div>` : ''}
+            ${photoHtml ? `<div>${photoHtml}</div>` : ''}
             ${log.memo ? `<div class="bg-[#081220]/70 border border-[#1e324d] rounded-xl p-3 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHtml(log.memo)}</div>` : ''}
           </article>
         `;
