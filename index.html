@@ -35,7 +35,6 @@
     .app-input::placeholder {
       color: #64748b;
     }
-    /* 스크롤바 숨김 */
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #1e324d; border-radius: 999px; }
@@ -370,7 +369,7 @@
         <button type="button" onclick="exportBackupJSON()" class="w-full py-3 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-sm font-semibold active:scale-[0.99] transition">JSON 백업 내보내기</button>
         <label class="w-full py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-sm font-semibold flex items-center justify-center cursor-pointer active:scale-[0.99] transition">
           JSON 백업 불러오기 (복원)
-          <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
+          <input type="file" id="jsonImportInput" accept=".json,application/json,*/*" class="hidden" onchange="importBackupJSON(event)" />
         </label>
         <button type="button" onclick="exportLogsCSV()" class="w-full py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-sm font-semibold active:scale-[0.99] transition">CSV (엑셀) 내보내기</button>
         <button type="button" onclick="confirmDeleteAllLogs()" class="w-full py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-semibold active:scale-[0.99] transition">조과일지 전체 삭제</button>
@@ -435,7 +434,7 @@
   <!-- 커스텀 확인/알림 토스트 -->
   <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-sky-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
 
-  <!-- 커스텀 삭제 확인 모달 (confirm 대체) -->
+  <!-- 커스텀 삭제 확인 모달 -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="w-full max-w-xs bg-[#0d192b] border border-[#243b55] rounded-2xl p-5 space-y-4">
       <p id="confirmModalMsg" class="text-sm text-white text-center font-medium leading-relaxed"></p>
@@ -519,7 +518,7 @@
     let formVideos = [{ nickname: '', url: '' }];
     let formCatches = [{ species: '', count: 1, size: '', unit: 'cm', rig: '' }];
     let formPhotos = [];
-    let currentFlowMode = 'percent'; // 'percent' | 'height'
+    let currentFlowMode = 'percent';
 
     let currentFavCategory = null;
     let currentFavTarget = null;
@@ -561,7 +560,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
     }
 
     let confirmCallback = null;
@@ -1230,32 +1229,53 @@
       showToast('JSON 백업을 내보냈습니다.');
     }
 
+    // 모든 이전 버전 백업 구조를 자동 감지·호환하는 복원 함수
     function importBackupJSON(e) {
       const file = e.target.files?.[0];
       if (!file) return;
+      showToast('백업 파일 읽는 중...');
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (parsed && Array.isArray(parsed.logs)) {
+          let restoredLogs = null;
+
+          if (Array.isArray(parsed)) {
+            restoredLogs = parsed;
+          } else if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.logs)) restoredLogs = parsed.logs;
+            else if (Array.isArray(parsed.records)) restoredLogs = parsed.records;
+            else if (Array.isArray(parsed.fishingLogs)) restoredLogs = parsed.fishingLogs;
+            else if (Array.isArray(parsed.data)) restoredLogs = parsed.data;
+            else if (parsed.state && Array.isArray(parsed.state.logs)) restoredLogs = parsed.state.logs;
+          }
+
+          if (restoredLogs !== null) {
             state = {
               ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
-              ...parsed,
-              favs: { ...DEFAULT_STATE.favs, ...(parsed.favs || {}) }
+              ...(typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}),
+              logs: restoredLogs,
+              favs: {
+                ...DEFAULT_STATE.favs,
+                ...((parsed && parsed.favs) || (parsed && parsed.favorites) || {})
+              },
+              rigs: (parsed && parsed.rigs) || state.rigs
             };
             await persistState();
             renderLogs();
             renderRigSection();
             updateStats();
-            showToast('백업 데이터를 복원했습니다!');
+            showToast(`복원 완료! (총 ${restoredLogs.length}건)`);
+            switchTab('log');
           } else {
-            showToast('올바른 백업 파일이 아닙니다.');
+            showToast('지원하지 않는 백업 파일 형식입니다.');
           }
-        } catch {
-          showToast('파일을 읽지 못했습니다.');
+        } catch (err) {
+          showToast('파일을 읽지 못했습니다. JSON 파일인지 확인해주세요.');
         }
       };
-      reader.readAsText(file);
+      reader.onerror = () => showToast('파일 읽기 오류가 발생했습니다.');
+      reader.readAsText(file, 'utf-8');
       e.target.value = '';
     }
 
